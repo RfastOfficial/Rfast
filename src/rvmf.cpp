@@ -180,12 +180,12 @@ void rvmf(unsigned int n, colvec mu, double k, mat &out, const bool parallel, co
 		mu = mu / sqrt(sum(square(mu)));
 		const unsigned int d1 = mu.n_elem - 1;
 		mat S(n, d1 + 1, fill::none), S_h(S.begin(), n, d1, false);
-		rangen::fill::rnorm(S_h);	
+		rangen::fill::rnorm(S_h, 0.0, 1.0, seed);
 		double b = (-2.0 * k + sqrt(4.0 * k * k + d1 * d1)) / d1;
 		double x0 = (1.0 - b) / (1.0 + b);
 		double m = 0.5 * d1;
 		double ca = k * x0 + (mu.n_elem - 1) * log1p(-x0 * x0);
-		S.col(d1) = rvmf_h(n, ca, d1, x0, m, k, b, parallel, cores);
+		S.col(d1) = rvmf_h(n, ca, d1, x0, m, k, b, parallel, cores, seed);
 		colvec tmp = (1.0 - square(S.col(d1)));
 		colvec tmp2 = sum(square(S_h), 1);
 		tmp = sqrt( tmp / tmp2);
@@ -205,7 +205,7 @@ void rvmf(unsigned int n, colvec mu, double k, mat &out, const bool parallel, co
 				out = S * A.t();
 		}
 	} else {
-		rangen::fill::rnorm(out);	
+		rangen::fill::rnorm(out, 0.0, 1.0, seed);
 		out.each_col() /= sqrt(sum(square(out), 1));
 	}
 }
@@ -239,7 +239,7 @@ T rvonmises(unsigned int n, T m, double k, const bool rads, const bool parallel 
 		u = (atan(x.col(1) / x.col(0)) + pi * conv_to<colvec>::from(x.col(0) < 0));
 		u = u.for_each([&](double &v) { return v - std::floor(v / pi_2) * pi_2; });
 	} else {
-		rangen::fill::runif(u, 0.0, pi_2);
+		rangen::fill::runif(u, 0.0, pi_2, seed);
 	}
 	if (!rads) {
 		u *= pi_180;
