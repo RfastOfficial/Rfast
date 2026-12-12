@@ -225,6 +225,7 @@ T rvonmises(unsigned int n, T m, double k, const bool rads, const bool parallel 
 	colvec u(n, fill::none);
 	constexpr double pi = M_PI;
 	constexpr double pi_180 = pi / 180.0;
+	constexpr double deg_per_rad = 180.0 / pi;
 	constexpr double pi_2 = 2.0 * pi;
 	if (!rads) {
 		m = m * pi_180;
@@ -242,7 +243,8 @@ T rvonmises(unsigned int n, T m, double k, const bool rads, const bool parallel 
 		rangen::fill::runif(u, 0.0, pi_2);
 	}
 	if (!rads) {
-		u *= pi_180;
+		// Radians back to degrees: multiplying by pi/180 converted the wrong way.
+		u *= deg_per_rad;
 	}
 	return u;
 }
