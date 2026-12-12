@@ -237,7 +237,9 @@ T rvonmises(unsigned int n, T m, double k, const bool rads, const bool parallel 
 		mat x(n, mu.n_elem, fill::none);
 		rvmf(n, mu, k, x, parallel, cores, seed);
 		u = (atan(x.col(1) / x.col(0)) + pi * conv_to<colvec>::from(x.col(0) < 0));
-		u = u.for_each([&](double &v) { return v - std::floor(v / pi_2) * pi_2; });
+		// for_each passes the element by reference and discards the return value,
+		// so the modulo never took effect and angles were left unwrapped.
+		u.for_each([&](double &v) { v -= std::floor(v / pi_2) * pi_2; });
 	} else {
 		rangen::fill::runif(u, 0.0, pi_2);
 	}
