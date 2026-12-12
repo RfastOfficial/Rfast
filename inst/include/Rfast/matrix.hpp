@@ -1107,7 +1107,10 @@ namespace Rfast
 		{
 			if (parallel)
 			{
-				mat xx(x.begin(), x.nrow(), p, false);
+				// p is the ROW count here, so passing it as the column count built
+				// an nrow x nrow view over an nrow x ncol buffer and read out of
+				// bounds whenever nrow > ncol.
+				mat xx(x.begin(), x.nrow(), x.ncol(), false);
 				colvec ff(F.begin(), p, false);
 #ifdef _OPENMP
 #pragma omp parallel for num_threads(cores)
@@ -1132,7 +1135,8 @@ namespace Rfast
 		{
 			if (parallel)
 			{
-				mat xx(x.begin(), x.nrow(), p, false);
+				// See the na_rm branch above: p is the row count, not the column count.
+				mat xx(x.begin(), x.nrow(), x.ncol(), false);
 				colvec ff(F.begin(), p, false);
 #ifdef _OPENMP
 #pragma omp parallel for num_threads(cores)
