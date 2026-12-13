@@ -108,7 +108,7 @@ Rnorm <- function(n, m = 0, s = 1, seed = NULL) {
 
 
 # [export]
-rvmf <- function(n, mu, k, parallel = FALSE, cores = 0, seed = rangen::new.Seed()) {
+rvmf <- function(n, mu, k, parallel = FALSE, cores = 0, seed = rangen::new.seed()) {
   # rotation <- function(a, b) {
     # p <- length(a)
     # ab <- sum(a * b)
@@ -191,7 +191,7 @@ rvmf <- function(n, mu, k, parallel = FALSE, cores = 0, seed = rangen::new.Seed(
 
 
 # [export]
-rvonmises <- function(n, m, k, rads = TRUE, parallel = FALSE, cores = 0, seed = rangen::new.Seed()) {
+rvonmises <- function(n, m, k, rads = TRUE, parallel = FALSE, cores = 0, seed = rangen::new.seed()) {
   #  if (!rads) m <- m / 180 * pi ## turn the degrees into radians
   #  mu <- c(cos(m), sin(m))
   #  if (k > 0) { ## draw from a von Mises distribution
