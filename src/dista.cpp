@@ -735,13 +735,9 @@ mat dista(mat xnew, mat x, const string method, const bool sqr,
 //[[Rcpp::export]]
 NumericMatrix dista(NumericMatrix Xnew, NumericMatrix X, const string method = "", const bool sqr = false, const double p = 0.0, const unsigned int k = 0, const bool parallel = false)
 {
-	// if k is greater than 0 then rows are k size
-	const int n = k > 0 ? k : X.ncol(), nu = Xnew.ncol();
-	mat xnew(Xnew.begin(), Xnew.nrow(), nu, false), x(X.begin(), X.nrow(), X.ncol(), false);
-	NumericMatrix disaa(n, nu);
-	mat disa(disaa.begin(), n, nu, false);
-	disa = dista(xnew, x, method, sqr, p, k, parallel);
-	return disaa;
+	mat xnew(Xnew.begin(), Xnew.nrow(), Xnew.ncol(), false),
+	    x(X.begin(), X.nrow(), X.ncol(), false);
+	return Rcpp::wrap(dista(xnew, x, method, sqr, p, k, parallel));
 }
 
 namespace DistaIndices
