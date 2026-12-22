@@ -752,26 +752,17 @@ RcppExport SEXP Rfast_count_value(SEXP x, SEXP value) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// Same defect as Lgamma/Digamma/Trigamma: integer input took a branch that
+// allocated an INTSXP result, so Log(2L) returned 0 instead of 0.6931. The
+// result is still a matrix, as man/Log.Rd documents.
 SEXP Log(SEXP x) {
   const int nrow = Rf_nrows(x), ncol = Rf_ncols(x), n = nrow * ncol;
-  SEXP f;
-  switch (TYPEOF(x)) {
-  case REALSXP: {
-    f = PROTECT(Rf_allocMatrix(REALSXP, nrow, ncol));
-    double *start_f = REAL(f), *start_x = REAL(x), *end_x = start_x + n;
-    for (; start_x != end_x; ++start_x, ++start_f)
-      *start_f = std::log(*start_x);
-    break;
-  }
-  default: {
-    f = PROTECT(Rf_allocMatrix(INTSXP, nrow, ncol));
-    int *start_f = INTEGER(f), *start_x = INTEGER(x), *end_x = start_x + n;
-    for (; start_x != end_x; ++start_x, ++start_f)
-      *start_f = std::log(*start_x);
-    break;
-  }
-  }
-  UNPROTECT(1);
+  SEXP xd = PROTECT(Rf_coerceVector(x, REALSXP));
+  SEXP f = PROTECT(Rf_allocMatrix(REALSXP, nrow, ncol));
+  double *start_f = REAL(f), *start_x = REAL(xd), *end_x = start_x + n;
+  for (; start_x != end_x; ++start_x, ++start_f)
+    *start_f = std::log(*start_x);
+  UNPROTECT(2);
   return f;
 }
 
@@ -788,32 +779,20 @@ RcppExport SEXP Rfast_Log(SEXP x) {
 
 using std::lgamma;
 
+// Integer input was written back into an INTEGER result (Lbeta(2L, 3L) gave -2,
+// not -2.4849), and the branch was chosen from x alone, so a double x with an
+// integer y read y through REAL() -- reinterpreting its bits as doubles. Both
+// arguments are coerced to double; coerceVector keeps x's names and dim.
 SEXP Lbeta(SEXP x, SEXP y) {
-  int n = LENGTH(x);
-  SEXP f = PROTECT(Rf_duplicate(x));
-  switch (TYPEOF(x)) {
-  case REALSXP: {
-    double *start_f = REAL(f), *start_x = REAL(x), *start_y = REAL(y),
-           *end_x = start_x + n, X, Y;
-    for (; start_x != end_x; ++start_x, ++start_y, ++start_f) {
-      X = *start_x;
-      Y = *start_y;
-      *start_f = lgamma(X) + lgamma(Y) - lgamma(X + Y);
-    }
-    break;
-  }
-  default: {
-    int *start_f = INTEGER(f), *start_x = INTEGER(x), *start_y = INTEGER(y),
-        *end_x = start_x + n, X, Y;
-    for (; start_x != end_x; ++start_x, ++start_y, ++start_f) {
-      X = *start_x;
-      Y = *start_y;
-      *start_f = lgamma(X) + lgamma(Y) - lgamma(X + Y);
-    }
-    break;
-  }
-  }
-  UNPROTECT(1);
+  SEXP xd = PROTECT(Rf_coerceVector(x, REALSXP));
+  SEXP yd = PROTECT(Rf_coerceVector(y, REALSXP));
+  const int n = LENGTH(xd);
+  SEXP f = PROTECT(Rf_duplicate(xd));
+  double *start_f = REAL(f), *start_x = REAL(xd), *start_y = REAL(yd),
+         *end_x = start_x + n;
+  for (; start_x != end_x; ++start_x, ++start_y, ++start_f)
+    *start_f = lgamma(*start_x) + lgamma(*start_y) - lgamma(*start_x + *start_y);
+  UNPROTECT(3);
   return f;
 }
 
