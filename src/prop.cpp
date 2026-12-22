@@ -8,6 +8,19 @@
 using namespace arma;
 using namespace std;
 
+// Bernoulli quasi log-likelihood of proportions: sum(y * eta - log(1 + e^eta)).
+// Valid for any y in [0, 1]. calcDevRes, used here before, scores every y that
+// is not exactly 1 as if it were 0, so for proportions the criterion dropped
+// after the first step and Newton-Raphson stopped there.
+static double prop_loglik(const colvec &y, const colvec &eta) {
+  double s = 0.0;
+  for (uword i = 0; i < y.n_elem; ++i) {
+    const double e = eta[i];
+    s += y[i] * e - (e > 0 ? e + log1p(exp(-e)) : log1p(exp(e)));
+  }
+  return s;
+}
+
 //[[Rcpp::export]]
 NumericVector prop_regs(NumericMatrix X, NumericVector Y,const double tol,const std::string varb, const int maxiters){
   const unsigned int n=X.nrow(),pcols=X.ncol();
@@ -43,7 +56,7 @@ NumericVector prop_regs(NumericMatrix X, NumericVector Y,const double tol,const 
     expyhat=exp(-yhat);
     p = 1 / ( 1 + expyhat );
 
-    d2 = calcDevRes(p,y,yhat);
+    d2 = prop_loglik(y,yhat);
     ij=2;
 
     while(ij++<maxiters && (d2-d1)>tol){
@@ -64,9 +77,16 @@ NumericVector prop_regs(NumericMatrix X, NumericVector Y,const double tol,const 
       expyhat=exp(-yhat);
       p = 1 / ( 1 + expyhat );
 
-      d2 = calcDevRes(p,y,yhat);
+      d2 = prop_loglik(y,yhat);
     }
 
+    // Derivatives at the final estimate. They were left over from the previous
+    // step, or -- if the loop above never ran -- from the previous column.
+    W=p%(1-p);
+    de=y-p;
+    dera2=sum(W);
+    derab=sum(W%x_col);
+    derb2=sum(W%x2_col);
     colvec u2=arma::square(de);
 
     if(varb=="quasi"){
@@ -116,7 +136,7 @@ List prop_reg(NumericMatrix X, NumericVector Y,const double tol,const int maxite
   yhat = x*be;
   expyhat=exp(-yhat);
   p = 1 / (1 + expyhat);
-  d2=calcDevRes(p,y,expyhat);
+  d2=prop_loglik(y,yhat);
   int i=2;
   for(;d2-d1>tol && i<maxiters;++i){
     d1=d2;
@@ -127,8 +147,9 @@ List prop_reg(NumericMatrix X, NumericVector Y,const double tol,const int maxite
     yhat = x*be;
     expyhat=exp(-yhat);
     p = 1 / (1 + expyhat);
-    d2=calcDevRes(p,y,expyhat);
+    d2=prop_loglik(y,yhat);
   }
+  der2=cross_x_y<mat,mat,colvec>(x,x.each_col()%(p%(1-p))); // at the final estimate
   List l;
   l["p"]=p;
   l["be"]=be;
