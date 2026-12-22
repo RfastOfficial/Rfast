@@ -52,7 +52,7 @@ y <- env.copy(x)
 
 x$real <- 10
 
-x$real == y$real # FALSE
+identical(x$real, y$real) # FALSE
 
 }
 
