@@ -213,8 +213,42 @@ namespace Rfast
 		return C;
 	}
 
+	namespace internal
+	{
+		// The data.frame column functions below dispatch on the column type and
+		// silently skip any type they have no case for. Skipping left 0 in the
+		// result (colVars, colMedian, colMads), a NULL column (colShuffle), or
+		// -- in colSort, whose serial loop only advances its output column when a
+		// case matches -- shifted every later column one place to the left.
+		// Rejecting such columns up front turns that into an error.
+		inline void check_df_columns(DataFrame &x, const char *fname, const bool factor_ok)
+		{
+			for (DataFrame::iterator s = x.begin(); s != x.end(); ++s)
+			{
+				SEXP c = s->get();
+				const int j = s - x.begin() + 1;
+				if (Rf_isFactor(c))
+				{
+					if (!factor_ok)
+						stop("%s: column %d is a factor; only numeric, integer and logical columns are supported.", fname, j);
+					continue;
+				}
+				switch (TYPEOF(c))
+				{
+				case REALSXP:
+				case INTSXP:
+				case LGLSXP:
+					break;
+				default:
+					stop("%s: column %d is of type '%s'; only numeric, integer and logical columns are supported.", fname, j, Rf_type2char(TYPEOF(c)));
+				}
+			}
+		}
+	}
+
 	inline NumericMatrix colSort(DataFrame x, const bool descend = false, const bool stable = false, const bool parallel = false, const unsigned int cores = get_num_of_threads())
 	{
+		internal::check_df_columns(x, "colSort", true);
 		NumericMatrix F(x.nrows(), x.size());
 		mat f(F.begin(), F.nrow(), F.ncol(), false);
 		if (descend)
@@ -237,7 +271,7 @@ namespace Rfast
 						case Type::Types::INT:
 							setResultParallelSection<colvec, NumericVector, std::stable_sort>(f, s, i, false, [](double x, double y){return x>y;});
 							break;
-						case Type::Types::CHAR:
+						case Type::Types::LOGICAL:
 							setResultParallelSection<colvec, NumericVector, std::stable_sort>(f, s, i, false, [](double x, double y){return x>y;});
 							break;
 						case Type::Types::FACTOR:
@@ -261,7 +295,7 @@ namespace Rfast
 						case Type::Types::INT:
 							setResult<colvec, std::stable_sort>(f, i, false, s, [](double x, double y){return x>y;});
 							break;
-						case Type::Types::CHAR:
+						case Type::Types::LOGICAL:
 							setResult<colvec, std::stable_sort>(f, i, false, s, [](double x, double y){return x>y;});
 							break;
 						case Type::Types::FACTOR:
@@ -291,7 +325,7 @@ namespace Rfast
 						case Type::Types::INT:
 							setResultParallelSection<colvec, NumericVector, std::sort>(f, s, i, false, [](double x, double y){return x>y;});
 							break;
-						case Type::Types::CHAR:
+						case Type::Types::LOGICAL:
 							setResultParallelSection<colvec, NumericVector, std::sort>(f, s, i, false, [](double x, double y){return x>y;});
 							break;
 						case Type::Types::FACTOR:
@@ -315,7 +349,7 @@ namespace Rfast
 						case Type::Types::INT:
 							setResult<colvec, std::sort>(f, i, false, s, [](double x, double y){return x>y;});
 							break;
-						case Type::Types::CHAR:
+						case Type::Types::LOGICAL:
 							setResult<colvec, std::sort>(f, i, false, s, [](double x, double y){return x>y;});
 							break;
 						case Type::Types::FACTOR:
@@ -348,7 +382,7 @@ namespace Rfast
 						case Type::Types::INT:
 							setResultParallelSection<colvec, NumericVector, std::stable_sort>(f, s, i, false);
 							break;
-						case Type::Types::CHAR:
+						case Type::Types::LOGICAL:
 							setResultParallelSection<colvec, NumericVector, std::stable_sort>(f, s, i, false);
 							break;
 						case Type::Types::FACTOR:
@@ -372,7 +406,7 @@ namespace Rfast
 						case Type::Types::INT:
 							setResult<colvec, std::stable_sort>(f, i++, false, s);
 							break;
-						case Type::Types::CHAR:
+						case Type::Types::LOGICAL:
 							setResult<colvec, std::stable_sort>(f, i++, false, s);
 							break;
 						case Type::Types::FACTOR:
@@ -402,7 +436,7 @@ namespace Rfast
 						case Type::Types::INT:
 							setResultParallelSection<colvec, NumericVector, std::sort>(f, s, i, false);
 							break;
-						case Type::Types::CHAR:
+						case Type::Types::LOGICAL:
 							setResultParallelSection<colvec, NumericVector, std::sort>(f, s, i, false);
 							break;
 						case Type::Types::FACTOR:
@@ -426,7 +460,7 @@ namespace Rfast
 						case Type::Types::INT:
 							setResult<colvec, std::sort>(f, i++, false, s);
 							break;
-						case Type::Types::CHAR:
+						case Type::Types::LOGICAL:
 							setResult<colvec, std::sort>(f, i++, false, s);
 							break;
 						case Type::Types::FACTOR:
@@ -931,6 +965,7 @@ namespace Rfast
 
 	inline NumericVector colMedian(DataFrame &x, const bool na_rm = false, const bool parallel = false, const unsigned int cores = get_num_of_threads())
 	{
+		internal::check_df_columns(x, "colMedians", false);
 		NumericVector f(x.size());
 		colvec ff(f.begin(), f.size(), false);
 		if (parallel)
@@ -950,7 +985,7 @@ namespace Rfast
 				case Type::Types::INT:
 					setResultParallelSection<colvec, NumericVector, med_helper<colvec>>(ff, s, i, na_rm);
 					break;
-				case Type::Types::CHAR:
+				case Type::Types::LOGICAL:
 					setResultParallelSection<colvec, NumericVector, med_helper<colvec>>(ff, s, i, na_rm);
 					break;
 				case Type::Types::FACTOR:
@@ -974,7 +1009,7 @@ namespace Rfast
 				case Type::Types::INT:
 					setResult<NumericVector, med_helper<colvec>>(ff, i, na_rm, s);
 					break;
-				case Type::Types::CHAR:
+				case Type::Types::LOGICAL:
 					setResult<NumericVector, med_helper<colvec>>(ff, i, na_rm, s);
 					break;
 				case Type::Types::FACTOR:
@@ -1236,6 +1271,7 @@ namespace Rfast
 
 	inline NumericVector colVars(DataFrame x, const bool std = false, const bool na_rm = false, const bool parallel = false, const unsigned int cores = get_num_of_threads())
 	{
+		internal::check_df_columns(x, "colVars", false);
 		NumericVector f(x.size());
 		colvec ff(f.begin(), f.size(), false);
 		if (parallel)
@@ -1253,7 +1289,7 @@ namespace Rfast
 				case Type::Types::INT:
 					ff[s - x.begin()] = setResultParallelSection<colvec, NumericVector>(s, Rfast::var<colvec>, std, na_rm);
 					break;
-				case Type::Types::CHAR:
+				case Type::Types::LOGICAL:
 					ff[s - x.begin()] = setResultParallelSection<colvec, NumericVector>(s, Rfast::var<colvec>, std, na_rm);
 					break;
 				case Type::Types::FACTOR:
@@ -1276,7 +1312,7 @@ namespace Rfast
 				case Type::Types::INT:
 					ff[s - x.begin()] = singleIteratorWithoutCopy<colvec, NumericVector>(s, Rfast::var<colvec>, std, na_rm);
 					break;
-				case Type::Types::CHAR:
+				case Type::Types::LOGICAL:
 					ff[s - x.begin()] = singleIteratorWithoutCopy<colvec, NumericVector>(s, Rfast::var<colvec>, std, na_rm);
 					break;
 				case Type::Types::FACTOR:
@@ -1364,6 +1400,7 @@ namespace Rfast
 
 	inline NumericVector colMads(DataFrame x, const string method = "median", const bool na_rm = false, const bool parallel = false, const unsigned int cores = get_num_of_threads())
 	{
+		internal::check_df_columns(x, "colMads", false);
 		NumericVector f(x.size());
 		colvec ff(f.begin(), f.size(), false);
 		if (parallel)
@@ -1381,7 +1418,7 @@ namespace Rfast
 				case Type::Types::INT:
 					ff[s - x.begin()] = setResultParallelSection<colvec, NumericVector>(s, Rfast::mad<colvec>, method, na_rm);
 					break;
-				case Type::Types::CHAR:
+				case Type::Types::LOGICAL:
 					ff[s - x.begin()] = setResultParallelSection<colvec, NumericVector>(s, Rfast::mad<colvec>, method, na_rm);
 					break;
 				case Type::Types::FACTOR:
@@ -1404,7 +1441,7 @@ namespace Rfast
 				case Type::Types::INT:
 					ff[s - x.begin()] = singleIteratorWithoutCopy<colvec, NumericVector>(s, Rfast::mad<colvec>, method, na_rm);
 					break;
-				case Type::Types::CHAR:
+				case Type::Types::LOGICAL:
 					ff[s - x.begin()] = singleIteratorWithoutCopy<colvec, NumericVector>(s, Rfast::mad<colvec>, method, na_rm);
 					break;
 				case Type::Types::FACTOR:
@@ -1518,6 +1555,7 @@ namespace Rfast
 	template <class Engine = std::default_random_engine>
 	inline DataFrame colShuffle(DataFrame x, Engine engine = Engine())
 	{
+		internal::check_df_columns(x, "colShuffle", false);
 		const int n = x.size();
 		seed_seq seq{get_current_nanoseconds()};
 		std::vector<long long unsigned int> seeds(n);
@@ -1552,7 +1590,7 @@ namespace Rfast
 			case Type::Types::INT:
 				setResult<NumericVector>(f, i, s, Rfast::shuffle<colvec>, engine);
 				break;
-			case Type::Types::CHAR:
+			case Type::Types::LOGICAL:
 				setResult<NumericVector>(f, i, s, Rfast::shuffle<colvec>, engine);
 				break;
 			case Type::Types::FACTOR:
@@ -1649,7 +1687,7 @@ namespace Rfast
 				case Type::Types::INT:
 					f[s - x.begin()] = parallelSingleIteratorWithoutCopy<arma::Col<int>, IntegerVector, std::max_element>(s);
 					break;
-				case Type::Types::CHAR:
+				case Type::Types::LOGICAL:
 					f[s - x.begin()] = parallelSingleIteratorWithoutCopy<arma::Col<int>, IntegerVector, std::max_element>(s);
 					break;
 				case Type::Types::FACTOR:
@@ -1678,7 +1716,7 @@ namespace Rfast
 				case Type::Types::INT:
 					f[i++] = singleIteratorWithoutCopy<arma::Col<int>, IntegerVector, std::max_element>(s);
 					break;
-				case Type::Types::CHAR:
+				case Type::Types::LOGICAL:
 					f[i++] = singleIteratorWithoutCopy<arma::Col<int>, IntegerVector, std::max_element>(s);
 					break;
 				case Type::Types::FACTOR:
@@ -1712,7 +1750,7 @@ namespace Rfast
 				case Type::Types::INT:
 					f[s - x.begin()] = parallelSingleIteratorWithoutCopy<arma::Col<int>, IntegerVector, std::min_element>(s);
 					break;
-				case Type::Types::CHAR:
+				case Type::Types::LOGICAL:
 					f[s - x.begin()] = parallelSingleIteratorWithoutCopy<arma::Col<int>, IntegerVector, std::min_element>(s);
 					break;
 				case Type::Types::FACTOR:
@@ -1741,7 +1779,7 @@ namespace Rfast
 				case Type::Types::INT:
 					f[i++] = singleIteratorWithoutCopy<arma::Col<int>, IntegerVector, std::min_element>(s);
 					break;
-				case Type::Types::CHAR:
+				case Type::Types::LOGICAL:
 					f[i++] = singleIteratorWithoutCopy<arma::Col<int>, IntegerVector, std::min_element>(s);
 					break;
 				case Type::Types::FACTOR:
@@ -1775,7 +1813,7 @@ namespace Rfast
 				case Type::Types::INT:
 					f.col(s - x.begin()) = parallelSingleIteratorWithoutCopy<colvec, arma::Col<int>, IntegerVector, std::minmax_element>(s);
 					break;
-				case Type::Types::CHAR:
+				case Type::Types::LOGICAL:
 					f.col(s - x.begin()) = parallelSingleIteratorWithoutCopy<colvec, arma::Col<int>, IntegerVector, std::minmax_element>(s);
 					break;
 				case Type::Types::FACTOR:
@@ -1804,7 +1842,7 @@ namespace Rfast
 				case Type::Types::INT:
 					f.col(i++) = singleIteratorWithoutCopy<colvec, arma::Col<int>, IntegerVector, std::minmax_element>(s);
 					break;
-				case Type::Types::CHAR:
+				case Type::Types::LOGICAL:
 					f.col(i++) = singleIteratorWithoutCopy<colvec, arma::Col<int>, IntegerVector, std::minmax_element>(s);
 					break;
 				case Type::Types::FACTOR:
