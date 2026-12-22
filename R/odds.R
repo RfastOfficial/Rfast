@@ -1,5 +1,10 @@
 #[export]
 odds <- function(x, y = NULL, ina, logged = FALSE) {
+  ## The C++ helper indexes a 4-slot table by abs(3 * x - y), so it is only
+  ## defined for 0/1 data: a 2, or an NA, wrote outside the table and the
+  ## result came back silently wrong. Enforce what the Rd already requires.
+  if ( !all(x %in% c(0, 1)) || ( !is.null(y) && !all(y %in% c(0, 1)) ) )
+    stop("x and y must contain 0s and 1s only.")
   
   if ( is.null(y) ) {
     difa <- 3 * x[ina == 1, ] - x[ina == 2, ]
