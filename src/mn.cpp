@@ -381,27 +381,3 @@ bool check_if_is_finite(double x)
 	return x > 0 and !R_IsNA(x);
 }
 
-double calcDevRes(colvec p,colvec y,colvec expyhat){
-  int psize = p.n_elem;
-  double s=0.0;
-  for(int i=0;i<psize;i++){
-    if(y(i)==1){
-      if(p(i) == 0){
-        s+= expyhat(i);
-      }
-      else{
-        s+=log(p(i));
-      }
-    }
-    else{
-      if(p(i) == 1){
-        s+= expyhat(i);
-      }
-      else{
-        s+=log(1-p(i));
-      }
-    }
-  }
-  
-  return s;
-}
