@@ -3,10 +3,10 @@
 #[export]
 Dist <- function(x,method = "euclidean", square = FALSE,p=0, result = "matrix" ,vector = FALSE, parallel = FALSE, cores = 0) {
 	if (vector) {
-        .Deprecated("Use options \"result\" instead", "Rfast")
+        .Deprecated(msg = "Argument 'vector' of Dist() is deprecated; use result = \"vector\" instead.")
     }
 	if (method == "canberra1" || method == "canberra2") {
-        .Deprecated("The replacement type is \"canberra\"", "Rfast")
+        .Deprecated(msg = "Methods \"canberra1\" and \"canberra2\" are deprecated; use method = \"canberra\" instead.")
     }
 	if(method != "haversine")
   		x <- t(x)
@@ -47,9 +47,9 @@ edist <- function(x, y = NULL){
 
 #[export]
 total.dist <- function(x,method = "euclidean", square = FALSE,p=0) {
-  .Deprecated("Use Dist(x, result = \"sum\")", "Rfast")
+  .Deprecated(new = "Dist", msg = "total.dist() is deprecated; use Dist(x, result = \"sum\") instead.")
   if (method == "canberra1" || method == "canberra2") {
-        .Deprecated("The replacement method is \"canberra\"", "Rfast")
+        .Deprecated(msg = "Methods \"canberra1\" and \"canberra2\" are deprecated; use method = \"canberra\" instead.")
     }
   if(method != "haversine")
 	x <- t(x)

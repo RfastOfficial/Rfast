@@ -11,7 +11,7 @@ dcov <- function(x, y, bc = FALSE) {
 
 #[export]
 bcdcor <- function(x, y) {
-  .Deprecated("Please use instead the dcor(..., bc = TRUE)")
+  .Deprecated(new = "dcor", msg = "bcdcor() is deprecated; use dcor(x, y, bc = TRUE) instead.")
 }
 
 
