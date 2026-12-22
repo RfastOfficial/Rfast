@@ -520,7 +520,12 @@ ftests <- function(x, ina, logged = FALSE) {
   w <- ni / s
   W <- Rfast::colsums(w)
   mesi <- Rfast::colsums(w * m) / W
-  hi <- ( 1 - w/W )^2 / (ni - 1)
+  ## w is groups x variables and W has one entry per variable, so each column
+  ## of w must be divided by its own W. w/W recycled W down the columns
+  ## instead, pairing values with the wrong variable's W whenever there was
+  ## more than one variable, which corrupted H, the statistic and the
+  ## denominator degrees of freedom.
+  hi <- ( 1 - t( t(w) / W ) )^2 / (ni - 1)
   H <- Rfast::colsums(hi)
   f <- (k^2 - 1 ) / 3 / H 
   #stat <- Rfast::rowsums( (t(w) * (t(m) - mesi)^2) / ( 1 + 2 * (k - 2)/(k^2 - 1) * H ) ) / (k - 1)
