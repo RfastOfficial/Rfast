@@ -69,13 +69,6 @@ using namespace arma;
 // 	}
 // };
 
-rangen::BetaOne *_beta;
-rangen::rUniform *_rng;
-
-#ifdef _OPENMP
-#pragma omp threadprivate(_beta, _rng)
-#endif
-
 static mat rotation(colvec b) {
 	double ab = b[b.n_elem - 1];
 	colvec ca = -b * ab;
@@ -96,51 +89,65 @@ static mat rotation(colvec b) {
 //     }
 // }
 
+// Draws w, the component of each sample along the mean direction, by Wood's
+// rejection sampler.
+//
+// The samples are split into blocks of a fixed size. Each block gets its own
+// child Seed from seed->derive() and its own generators, so what a sample
+// receives depends only on the seed and its block -- not on `parallel`, not
+// on `cores`, and not on which thread ran it.
+//
+// It used to work differently, in four ways that made it wrong:
+//   - every thread called setSeed with the same Seed*, and rangen's
+//     setSeed stores the pointer, so all threads advanced one PCG state at
+//     the same time (a data race);
+//   - rangen::BetaOne is BetaOneT<false>, which draws from the GLOBAL
+//     rangen::norm and rangen::sunif, so the threads also raced on the global
+//     Ziggurat, and each thread's setSeed rebuilt it under the others;
+//   - the rejection loop uses a variable number of draws per sample and
+//     omp for hands samples to threads, so even without races the result
+//     changed with `cores`;
+//   - the serial path reseeded the global rangen::sunif / rangen::norm,
+//     which the whole package shares.
+// The block size is a constant, not derived from `cores`, on purpose: tying
+// it to the thread count would bring the dependence on `cores` back.
 static colvec rvmf_h(unsigned int n, double ca, double d1, double x0, double m, double k, double b,
-					 const bool parallel = false, const unsigned int cores = get_num_of_threads(), 
+					 const bool parallel = false, const unsigned int cores = get_num_of_threads(),
 					 rangen::Seed *seed  = new rangen::Seed(rangen::get_cur_nano())) {
 	colvec w(n, fill::none);
 	const double bp1 = 1.0 + b, bm1 = 1.0 - b;
+	constexpr unsigned int block = 1024;
+	const unsigned int nblocks = (n + block - 1) / block;
+	std::vector<rangen::Seed> seeds = seed->derive(nblocks);
 
-	if (parallel) {
-#ifdef _OPENMP
-#pragma omp parallel num_threads(cores)
-#endif
-		{
-			_beta = new rangen::BetaOne(m);
-			_rng = new rangen::rUniform(0, 1);
-			_beta->setSeed(seed);
-			_rng->setSeed(seed);
-#ifdef _OPENMP
-#pragma omp for
-#endif
-			for (unsigned int i = 0; i < n; ++i) {
-				double ta, u, z, tmp = 0;
-				for (ta = -1000.0, u = 1.0; ta - ca < log(u);) {
-					z = (*_beta)();
-					u = (*_rng)();
-					tmp = (1.0 - bp1 * z) / (1.0 - bm1 * z);
-					ta = k * tmp + d1 * log1p(-x0 * tmp);
-				}
-				w[i] = tmp;
-			}
-			delete _rng;
-			delete _beta;
-		}
-	} else {
-		rangen::BetaOne beta(m);
-		beta.setSeed(seed);
-		rangen::sunif.setSeed(seed);
-		for (unsigned int i = 0; i < n; ++i) {
+	auto run_block = [&](const unsigned int j) {
+		rangen::Seed &s = seeds[j];
+		rangen::BetaOne_parallel beta(m); // owns its Norm and uniform
+		rangen::rUniform unif(0, 1);
+		beta.setSeed(&s);
+		unif.setSeed(&s); // same child Seed: this block runs on one thread
+		const unsigned int last = std::min(n, (j + 1) * block);
+		for (unsigned int i = j * block; i < last; ++i) {
 			double ta, u, z, tmp = 0;
 			for (ta = -1000.0, u = 1.0; ta - ca < log(u);) {
 				z = beta();
-				u = rangen::sunif();
+				u = unif();
 				tmp = (1.0 - bp1 * z) / (1.0 - bm1 * z);
 				ta = k * tmp + d1 * log1p(-x0 * tmp);
 			}
 			w[i] = tmp;
 		}
+	};
+
+	if (parallel) {
+#ifdef _OPENMP
+#pragma omp parallel for num_threads(cores) schedule(dynamic)
+#endif
+		for (unsigned int j = 0; j < nblocks; ++j)
+			run_block(j);
+	} else {
+		for (unsigned int j = 0; j < nblocks; ++j)
+			run_block(j);
 	}
 	return w;
 }
