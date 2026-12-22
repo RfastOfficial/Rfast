@@ -84,29 +84,53 @@ vector<string> remove_from_namespace(const string dir_to_export,vector<string> f
     if(which_string_has_export==-1){
         stop("Error. can't find \"export\" function in NAMESPACE file with path \"%s\".\n",dir_to_export);
     }
-    vector<string> unknown_files;
     string exported_files=data_export[which_string_has_export],which_export;
     exported_files.erase(exported_files.end()-1);
     exported_files.erase(exported_files.begin(),exported_files.begin()+7);
     if(exported_files.size()==0){
         stop("Error. NAMESPACE file doesn't have any export function.\n");
-    }else{
-        int len_unknown_files=1;
-        vector<string> already_exported_files=split_words(exported_files,",");
-        sort(files_to_remove.begin(),files_to_remove.end());
-        for(unsigned int i=0;i<already_exported_files.size();++i){
-            if(binary_search(files_to_remove.begin(),files_to_remove.end(),already_exported_files[i])==false){
-                which_export+=already_exported_files[i]+",";
-            }else{
-                unknown_files.resize(len_unknown_files);
-                unknown_files[len_unknown_files++-1]=already_exported_files[i];
-            }
+    }
+    // NAMESPACE writes non-syntactic names quoted ("Elem<-") while callers pass
+    // them bare, so names are compared without surrounding double quotes. A
+    // quoted export used to never match and was silently left in place.
+    auto unquote=[](const string& s){
+        return (s.size()>=2 && s.front()=='"' && s.back()=='"') ? s.substr(1,s.size()-2) : s;
+    };
+    vector<string> wanted;
+    for(auto& f : files_to_remove){
+        wanted.push_back(unquote(f));
+    }
+    sort(wanted.begin(),wanted.end());
+    vector<bool> removed(wanted.size(),false);
+    for(auto& name : split_words(exported_files,",")){
+        const string bare=unquote(name);
+        auto it=std::lower_bound(wanted.begin(),wanted.end(),bare);
+        if(it!=wanted.end() && *it==bare){
+            removed[it-wanted.begin()]=true;
+        }else{
+            which_export+=name+",";
         }
     }
-    which_export[which_export.size()-1]=')';
+    // Return what the Rd documents: the requested names that were not exported
+    // and so could not be removed. This used to return the names it DID remove.
+    vector<string> not_removed;
+    for(auto& f : files_to_remove){
+        auto it=std::lower_bound(wanted.begin(),wanted.end(),unquote(f));
+        if(!removed[it-wanted.begin()]){
+            not_removed.push_back(f);
+        }
+    }
+    // Removing every export left which_export empty, and writing ')' at index
+    // size()-1 of an empty string was out of bounds (std::bad_alloc in
+    // practice). An empty export() is a valid NAMESPACE directive.
+    if(which_export.empty()){
+        which_export=")";
+    }else{
+        which_export[which_export.size()-1]=')';
+    }
     data_export[which_string_has_export]="export("+which_export;
     writeFile(data_export,dir_to_export);
-    return unknown_files;
+    return not_removed;
 }
 
 RcppExport SEXP Rfast_remove_from_namespace(SEXP dir_to_exportSEXP,SEXP files_to_removeSEXP) {
