@@ -292,8 +292,11 @@ lomax.mle <- function(x, tol = 1e-09) {
 
   a <- exp(anew[1])    ;     lam <- exp(anew[2])
   loglik <- n * log(a / lam) - (a + 1) * sum( log1p(x / lam) )  
-  names(anew) <- c("shape", "scale")
-  list( iters = i, loglik = loglik, param = c(a, lam) ) 
+  ## anew holds the parameters on the log scale and was never returned, so the
+  ## names were attached to the wrong object and param came back unnamed.
+  param <- c(a, lam)
+  names(param) <- c("shape", "scale")
+  list( iters = i, loglik = loglik, param = param ) 
 }
 
 
