@@ -35,7 +35,7 @@ colMins <- function(x,value=FALSE,parallel = FALSE, cores = 0) {
 #[export]
 colMaxs <- function(x,value=FALSE,parallel = FALSE, cores = 0) {
 	if(value){
-		.Call(Rfast_col_max,x,parallel, cores = 0)
+		.Call(Rfast_col_max,x,parallel, cores)
 	}else{
     	.Call(Rfast_col_max_indices,x)
 	}
