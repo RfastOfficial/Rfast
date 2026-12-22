@@ -112,8 +112,8 @@ static mat rotation(colvec b) {
 // The block size is a constant, not derived from `cores`, on purpose: tying
 // it to the thread count would bring the dependence on `cores` back.
 static colvec rvmf_h(unsigned int n, double ca, double d1, double x0, double m, double k, double b,
-					 const bool parallel = false, const unsigned int cores = get_num_of_threads(),
-					 rangen::Seed *seed  = new rangen::Seed(rangen::get_cur_nano())) {
+					 const bool parallel, const unsigned int cores,
+					 rangen::Seed *seed) {
 	colvec w(n, fill::none);
 	const double bp1 = 1.0 + b, bm1 = 1.0 - b;
 	constexpr unsigned int block = 1024;
@@ -181,7 +181,7 @@ static colvec rvmf_h(unsigned int n, double ca, double d1, double x0, double m, 
 // }
 
 void rvmf(unsigned int n, colvec mu, double k, mat &out, const bool parallel, const unsigned int cores, 
-	rangen::Seed *seed  = new rangen::Seed(rangen::get_cur_nano())) {
+	rangen::Seed *seed) {
 
 	if (k > 0.0) {
 		mu = mu / sqrt(sum(square(mu)));
@@ -217,7 +217,7 @@ void rvmf(unsigned int n, colvec mu, double k, mat &out, const bool parallel, co
 	}
 }
 
-NumericMatrix rvmf(unsigned int n, NumericVector Mu, double k, const bool parallel = false, const unsigned int cores = get_num_of_threads(), rangen::Seed *seed  = new rangen::Seed(rangen::get_cur_nano())) {
+NumericMatrix rvmf(unsigned int n, NumericVector Mu, double k, const bool parallel, const unsigned int cores, rangen::Seed *seed) {
 	colvec mu(Mu.begin(), Mu.size(), false);
 	NumericMatrix Res(n, mu.n_elem);
 	mat res(Res.begin(), n, mu.n_elem, false);
@@ -228,7 +228,7 @@ NumericMatrix rvmf(unsigned int n, NumericVector Mu, double k, const bool parall
 }
 
 template <class T>
-T rvonmises(unsigned int n, T m, double k, const bool rads, const bool parallel = false, const unsigned int cores = get_num_of_threads(), rangen::Seed *seed  = new rangen::Seed(rangen::get_cur_nano())) {
+T rvonmises(unsigned int n, T m, double k, const bool rads, const bool parallel, const unsigned int cores, rangen::Seed *seed) {
 	colvec u(n, fill::none);
 	constexpr double pi = M_PI;
 	constexpr double pi_180 = pi / 180.0;
