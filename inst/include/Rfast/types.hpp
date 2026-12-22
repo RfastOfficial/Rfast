@@ -19,7 +19,7 @@ namespace Rfast {
         inline static const int Int = INTSXP;
         inline static const int Char = CHARSXP;
         inline static const int String = STRSXP;
-        inline static const int List = LISTSXP;
+        inline static const int List = VECSXP; // an R list(); LISTSXP is a pairlist
         inline static const int Lgl = LGLSXP;
         inline static const int Complex = CPLXSXP;
         inline static SEXP Null = R_NilValue;
@@ -58,8 +58,11 @@ namespace Rfast {
         
         template<> [[maybe_unused]]
         Types type<SEXP>(SEXP t){
+            // Rf_isNewList is true for every list *and* for NULL, so testing it first
+            // classified any list, and NULL, as a data.frame. Only a real data.frame
+            // is DATAFRAME; other lists fall through to LIST below.
             if(Rf_isFactor(t)) return Types::FACTOR;
-            if(Rf_isNewList(t)) return Types::DATAFRAME;
+            if(Rf_isFrame(t)) return Types::DATAFRAME;
             switch(TYPEOF(t)){
                 case R::Real: return Types::REAL;
                 case R::Int: return Types::INT;
@@ -102,12 +105,12 @@ namespace Rfast {
 	    template<>
 	    struct NA_helper<double> : std::true_type {
 	    	using type = double;
-	    	inline static type val= NA_LOGICAL;
+	    	inline static type val= NA_REAL; // was NA_LOGICAL, i.e. -2147483648
 	    };
 	    template<>
 	    struct NA_helper<bool> : std::true_type {
 	    	using type = int;
-	    	inline static type val= NA_REAL;
+	    	inline static type val= NA_LOGICAL; // was NA_REAL (NaN converted to int)
 	    };
 	    template<>
 	    struct NA_helper<string> : std::true_type {
