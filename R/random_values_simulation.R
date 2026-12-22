@@ -51,16 +51,16 @@ rmvlaplace <- function(n, lam, mu, G, seed = NULL) {
   ## lam is the parameter of the exponential distribution
   ## m is the mean vector
   ## G is a d x d covariance matrix with determinant 1
-  if (summary(det(G))[1] == 1) {
-    y <- paste("The determinant of the covariance matrix is not 1.")
-  } else {
-    d <- length(mu) ## dimensionality of the data
-    z <- rexp(n, lam)
-    if (!is.null(seed)) zigg::zsetseed(seed)
-    x <- rangen::Rnorm.mat(n, d)
-    y <- sqrt(z) * x %*% chol(G) + rep(mu, rep(n, d)) ## the simulated sample
+  ## The test was inverted: it rejected the matrices it should accept, and
+  ## returned the error as a character string instead of signalling it.
+  if ( !isTRUE(all.equal(det(G), 1)) ) {
+    stop("The determinant of the covariance matrix is not 1.")
   }
-  y
+  d <- length(mu) ## dimensionality of the data
+  z <- rexp(n, lam)
+  if (!is.null(seed)) zigg::zsetseed(seed)
+  x <- rangen::Rnorm.mat(n, d)
+  sqrt(z) * x %*% chol(G) + rep(mu, rep(n, d)) ## the simulated sample
 }
 
 
