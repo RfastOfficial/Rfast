@@ -205,16 +205,20 @@ vector<string> read_aliases(ifstream &file)
     reset_file(file);
     vector<string> als;
     string s;
-    do
+    // Stops at \title or at end of file. The loop used to be
+    // do { getline } while (!is_title(s)): an Rd file without \title made it
+    // spin forever, because getline at EOF leaves s unchanged.
+    while (getline(file, s))
     {
-        getline(file, s);
         if (is_alias(s))
         {
             remove_alias_and_spaces(s);
             DEBUG(s);
             als.push_back(s);
         }
-    } while (!is_title(s));
+        if (is_title(s))
+            break;
+    }
     DEBUG("End read_aliases");
     return als;
 }
@@ -296,8 +300,11 @@ string read_example(ifstream &file, int &long_lines)
             s += "\n";
             als += s;
         } while (count_curly_bracket > 0); /* check for {} and extract the example correct*/
-        als[als.size() - 2] = '\n';        // replace } with new line
-        als.erase(als.end() - 1);          // remove extra new line
+        if (als.size() >= 2)
+        {                                      // an unterminated \examples{ at EOF can leave als short
+            als[als.size() - 2] = '\n';        // replace } with new line
+            als.erase(als.end() - 1);          // remove extra new line
+        }
     }
     return als;
 }
@@ -379,11 +386,27 @@ vector<string> read_usage(ifstream &file, vector<string> &aliases_with_lines_mor
     string s;
     bool sinexeia_apo_kato_grammi = false;
     reset_file(file);
-    while (!get_usage(file, s))
-        ;
+    // An Rd file without \usage (package or data documentation) has no
+    // usage to read. The search used to be while (!get_usage(file, s)); with
+    // no \usage it never ended, since get_usage keeps failing at EOF.
+    bool found_usage = false;
+    while (getline(file, s))
+    {
+        if (is_usage(s))
+        {
+            found_usage = true;
+            break;
+        }
+    }
+    if (!found_usage)
+    {
+        DEBUG("END read_usage: no usage section");
+        return usg;
+    }
     do
     {
-        getline(file, s);
+        if (!getline(file, s))
+            break; // unterminated \usage{ at end of file
 
         if (s.size() > 90)
         {
@@ -397,7 +420,7 @@ vector<string> read_usage(ifstream &file, vector<string> &aliases_with_lines_mor
             sinexeia_apo_kato_grammi = false;
             usg[usg.size() - 1] += s;
         }
-        else if (s != "}" and s[s.size() - 1] != '}' and s != "")
+        else if (s != "" and s != "}" and s[s.size() - 1] != '}')
         { //  keni grammi, sketo "}", "sinartisi}"
             usg.push_back(s);
         }
@@ -406,7 +429,7 @@ vector<string> read_usage(ifstream &file, vector<string> &aliases_with_lines_mor
             DEBUG("BBrike sinexeia stin apo kato grammi");
             sinexeia_apo_kato_grammi = true;
         }
-    } while (s[s.size() - 1] != '}');
+    } while (s.empty() or s[s.size() - 1] != '}'); // s.back() on an empty line was undefined
     if (s.size() > 1 and s[s.size() - 1] == '}')
     { //  periptosi "sinartisi}"
         s.erase(s.end() - 1);
@@ -443,6 +466,49 @@ void remove_spaces_from_begin_end(string &s)
     s.erase(s.end() - it2, s.end());
 }
 
+// Appends lines to `func` until the parameter list that starts after
+// `from` is closed by its matching ')'. Returns the index of that ')' in
+// `func`, or string::npos if the file ends first. Parentheses inside quoted
+// strings (e.g. sep = "(") are not counted. Lines are appended with spaces
+// removed, as the callers expect.
+static size_t read_until_signature_closes(string &func, size_t from, ifstream &file, bool &read_more)
+{
+    int depth = 0;
+    char quote = 0;
+    bool opened = false;
+    size_t i = from;
+    read_more = false;
+    for (;;)
+    {
+        for (; i < func.size(); ++i)
+        {
+            const char ch = func[i];
+            if (quote)
+            {
+                if (ch == '\\')
+                    ++i;
+                else if (ch == quote)
+                    quote = 0;
+            }
+            else if (ch == '"' or ch == '\'')
+                quote = ch;
+            else if (ch == '(')
+            {
+                ++depth;
+                opened = true;
+            }
+            else if (ch == ')' and opened and --depth == 0)
+                return i;
+        }
+        string next;
+        if (!getline(file, next))
+            return string::npos;
+        remove_spaces(next);
+        func += next;
+        read_more = true;
+    }
+}
+
 string read_function_from_r_file(ifstream &file)
 {
     string func;
@@ -450,23 +516,16 @@ string read_function_from_r_file(ifstream &file)
     size_t bg;
     reset_file(file);
     DEBUG("START read_function_from_r_file");
-    do
-    {
-        getline(file, s);
-    } while (s[0] == '#'); // oso briskei sxolia
+    while (getline(file, s) and s[0] == '#') // oso briskei sxolia
+        ;
 
     DEBUG(s);
     remove_spaces(s);
     func = s;
-    if (!find_string(s, "){"))
-    { // periptosi pou paei kai se alli grammi i sinartisi
-        do
-        {
-            getline(file, s);
-            remove_spaces(s);
-            func += s;
-        } while (!find_string(s, "{"));
-    }
+    bool read_more;
+    const size_t close = read_until_signature_closes(func, 0, file, read_more);
+    if (close != string::npos)
+        func.erase(close + 1); // drop the body: "f<-function(x)x+1" -> "f<-function(x)"
     DEBUG("function: ", func);
     string keyword_function1 = "<-function";
     string keyword_function2 = "=function";
@@ -479,9 +538,8 @@ string read_function_from_r_file(ifstream &file)
         bg = func.find(keyword_function2);
         keyword_function_size = keyword_function2.size();
     }
-    func.erase(func.begin() + bg, func.begin() + bg + keyword_function_size);
-    DEBUG(func);
-    func.erase(func.end() - 1);
+    if (bg != string::npos)
+        func.erase(func.begin() + bg, func.begin() + bg + keyword_function_size);
     DEBUG(func);
     DEBUG("END read_function_from_r_file");
     return func;
@@ -559,28 +617,31 @@ bool is_hidden_function(string &s)
 
 string read_current_signature_function_from_r_file(string &line, string keyword_function, ifstream &file, const int position_of_function_key)
 {
-    string func = line;
-    DEBUG("START read_function_from_r_file");
+    // The signature ends at the ')' that closes the parameter list. This used
+    // to read lines until one contained '{' and then drop the last character,
+    // assuming it was that '{'. A function without braces,
+    //     f <- function(x) x + 1
+    // therefore swallowed the following lines -- and the functions defined on
+    // them -- up to the next '{' anywhere in the file, and never returned if
+    // there was none. A one-line body such as function(x){x} kept "{x" in the
+    // signature.
     remove_spaces(line);
-    if (!find_string(line, "){"))
-    { // periptosi pou paei kai se alli grammi i sinartisi
-        do
-        {
-            getline(file, line);
-            remove_spaces(line);
-            func += line;
-        } while (!find_string(line, "{"));
-        //++depth_scope;
+    string func = line;
+    DEBUG("START read_current_signature_function_from_r_file");
+    bool read_more;
+    const size_t close = read_until_signature_closes(func, position_of_function_key + keyword_function.size(), file, read_more);
+    if (read_more)
+    {
+        // The caller keeps scanning `line` for '{' and '}' to track the scope
+        // depth, so it must see the lines consumed here as well.
         line = func;
-        // ayto edo einai akros xrisimo dioti an to anoigma tou scope den einai mazi me
-        // tin ipografi tis sinartisi tote den tha metrithei sosta.
     }
+    if (close != string::npos)
+        func.erase(close + 1);
     DEBUG("function: ", func);
     func.erase(func.begin() + position_of_function_key, func.begin() + position_of_function_key + keyword_function.size());
     DEBUG(func);
-    func.erase(func.end() - 1);
-    DEBUG(func);
-    DEBUG("END read_function_from_r_file");
+    DEBUG("END read_current_signature_function_from_r_file");
     return func;
 }
 
