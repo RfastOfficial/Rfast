@@ -23,6 +23,16 @@ inline unsigned int get_num_of_threads()
 #endif
 }
 
+// Moves NA/NaN behind every other value, keeping the order of both groups, and
+// returns the end of the comparable values. NaN is unordered, so passing it to
+// std::sort is undefined; std::remove_if is no substitute, because it leaves
+// leftover values (not the NAs) in the tail.
+template <class It>
+It nan_to_end(It first, It last)
+{
+	return std::stable_partition(first, last, [](const double v) { return !ISNAN(v); });
+}
+
 template <class T, class HELPER, Mfunction<typename T::iterator, typename T::iterator, typename T::iterator> Function>
 typename T::value_type parallelSingleIteratorWithoutCopy(DataFrame::iterator s)
 {
@@ -108,7 +118,7 @@ template <class T,
 void setResult(mat &f, const int i,const bool na_rm, DataFrame::iterator c, F cmp)
 {
 	T y = as<T>(*c);
-	na_rm ? Function(y.begin(), y.end(), cmp) : Function(y.begin(), y.begin()+(int)(std::remove_if(y.begin(), y.end(), R_IsNA) - y.begin()), cmp);
+	na_rm ? Function(y.begin(), y.end(), cmp) : Function(y.begin(), nan_to_end(y.begin(), y.end()), cmp);
 	f.col(i) = y;
 }
 
@@ -135,7 +145,7 @@ void setResultParallelSection(mat &f, DataFrame::iterator s, const int i,const b
 #ifdef _OPENMP
 	}
 #endif
-	na_rm ? Function(y.begin(), y.end(), cmp) : Function(y.begin(), y.begin()+(int)(std::remove_if(y.begin(), y.end(), R_IsNA) - y.begin()), cmp);
+	na_rm ? Function(y.begin(), y.end(), cmp) : Function(y.begin(), nan_to_end(y.begin(), y.end()), cmp);
 	f.col(i) = y;
 }
 
@@ -185,7 +195,7 @@ void setResultParallelSection(mat &f, DataFrame::iterator s, const int i,const b
 #ifdef _OPENMP
 	}
 #endif
-	na_rm ? Function(y.begin(), y.end()) : Function(y.begin(), y.begin()+(int)(std::remove_if(y.begin(), y.end(), R_IsNA) - y.begin()));
+	na_rm ? Function(y.begin(), y.end()) : Function(y.begin(), nan_to_end(y.begin(), y.end()));
 	f.col(i) = y;
 }
 
@@ -193,7 +203,7 @@ template <class T, Mfunction<void, typename T::iterator, typename T::iterator> F
 void setResult(mat &f, const int i,const bool na_rm, DataFrame::iterator c)
 {
 	T y = as<T>(*c);
-	na_rm ? Function(y.begin(), y.end()) : Function(y.begin(), y.begin()+(int)(std::remove_if(y.begin(), y.end(), R_IsNA) - y.begin()));
+	na_rm ? Function(y.begin(), y.end()) : Function(y.begin(), nan_to_end(y.begin(), y.end()));
 	f.col(i) = y;
 }
 
@@ -211,7 +221,7 @@ template <class T,
 void setResult(List &f, const int i,const bool na_rm, DataFrame::iterator c, F cmp)
 {
 	T y = clone(as<T>(*c));
-	na_rm ? Function(y.begin(), y.end(), cmp) : Function(y.begin(), y.begin()+(int)(std::remove_if(y.begin(), y.end(), R_IsNA) - y.begin()), cmp);
+	na_rm ? Function(y.begin(), y.end(), cmp) : Function(y.begin(), nan_to_end(y.begin(), y.end()), cmp);
 	f[i] = y;
 }
 
@@ -240,7 +250,7 @@ void setResultParallelSection(List &f,const bool na_rm, DataFrame::iterator s, F
 #ifdef _OPENMP
 	}
 #endif
-	na_rm ? Function(y.begin(), y.end(), cmp) : Function(y.begin(), y.begin()+(int)(std::remove_if(y.begin(), y.end(), R_IsNA) - y.begin()), cmp);
+	na_rm ? Function(y.begin(), y.end(), cmp) : Function(y.begin(), nan_to_end(y.begin(), y.end()), cmp);
 #ifdef _OPENMP
 	#pragma omp critical
 	{
@@ -266,7 +276,7 @@ void setResultParallelSection(List &f,const bool na_rm, DataFrame::iterator s)
 #ifdef _OPENMP
 	}
 #endif
-	na_rm ? Function(y.begin(), y.end()) : Function(y.begin(), y.begin()+(int)(std::remove_if(y.begin(), y.end(), R_IsNA) - y.begin()));
+	na_rm ? Function(y.begin(), y.end()) : Function(y.begin(), nan_to_end(y.begin(), y.end()));
 
 #ifdef _OPENMP
 	#pragma omp critical

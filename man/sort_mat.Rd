@@ -41,7 +41,8 @@ Default value is 0 and it means the maximum supported cores.
 
 
 \value{
-The matrix with its columns-rows (or rows) independently sorted.
+The matrix with its columns-rows (or rows) independently sorted. Missing values (NA, NaN) are placed last, 
+in both ascending and descending order.
 }
 
 \author{
