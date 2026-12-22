@@ -117,6 +117,11 @@ namespace Rfast
 		}
 		else if (tx)
 		{ // crossprod
+			if (!ty && static_cast<SEXP>(X) == static_cast<SEXP>(Y) && x.is_finite())
+			{
+				CC = x.t() * x;
+				return C;
+			}
 			for (int i = 0; i < p; ++i)
 			{
 				yi = y.col(i);
