@@ -127,6 +127,7 @@ template<typename T>
 double med_helper(typename T::iterator start,typename T::iterator last){
     double F;
     const int sz=last-start,middle=sz/2-1;
+    if(sz==0) return NA_REAL; // nothing left after removing NAs; middle is -1 and start[-1] was read
     if(sz%2==0){
         std::nth_element(start,start+middle,last);
         F=(start[middle]+*(std::min_element(start+middle+1,last)))/2.0;

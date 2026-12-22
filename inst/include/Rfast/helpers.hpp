@@ -90,7 +90,8 @@ template <class T, Mfunction<typename std::remove_reference<typename T::value_ty
 void setResult(colvec &f, const int i,const bool na_rm, DataFrame::iterator c)
 {
 	T y = clone(as<T>(*c));
-	f[i] = na_rm ? Function(y.begin(), y.end()) : Function(y.begin(), y.begin()+(int)(std::remove_if(y.begin(), y.end(), R_IsNA) - y.begin()));
+	// na_rm = true drops the NAs; the two branches used to be swapped.
+	f[i] = na_rm ? Function(y.begin(), y.begin()+(int)(std::remove_if(y.begin(), y.end(), R_IsNA) - y.begin())) : Function(y.begin(), y.end());
 }
 
 template <class T,
@@ -151,7 +152,8 @@ void setResultParallelSection(colvec &f, DataFrame::iterator s, const int i,cons
 #ifdef _OPENMP
 	}
 #endif
-	f[i] = na_rm ? Function(y.begin(), y.end()) : Function(y.begin(), y.begin()+(int)(std::remove_if(y.begin(), y.end(), R_IsNA) - y.begin()));
+	// na_rm = true drops the NAs; the two branches used to be swapped.
+	f[i] = na_rm ? Function(y.begin(), y.begin()+(int)(std::remove_if(y.begin(), y.end(), R_IsNA) - y.begin())) : Function(y.begin(), y.end());
 }
 
 template <class T, class HELPER, class Function,class ...Args>
