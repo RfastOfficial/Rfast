@@ -17,8 +17,10 @@ Lbeta(x, y)
 A numerical matrix, or a vector or just a number with positive numbers in either case.
 }
 \item{y}{
-A numerical matrix, or a vector or just a number with positive numbers in either case. The dimensions of y 
-must match those of x.
+A numerical matrix, or a vector or just a number with positive numbers in either case. As with
+\code{\link{lbeta}}, the shorter of x and y is recycled to the length of the longer, with a
+warning if the longer length is not a multiple of the shorter. The result has the dimensions and
+names of the longer argument, or of x when both have the same length.
 }
 }
 
