@@ -135,13 +135,13 @@ ibeta.mle <- function(x, tol = 1e-09) {
       anew <- aold - c( derphi2 * derm - dermphi * derphi, - dermphi * derm + derm2 * derphi ) / ( derm2 * derphi2 - dermphi^2 )
     }
     m <- anew[1]   ;   phi <- anew[2]
-    param <- c(a, m, phi1)
-    names(param) <- c("Propoprtion", "mean", "precision")
+    param <- c(a, m, phi)
+    names(param) <- c("Proportion", "mean", "precision")
     loglik <- T1 * log(a) + f * log(1 - a) + f * ( lgamma(phi) - lgamma(m * phi) - lgamma( (1 - m) * phi ) ) + T2 * (m * phi - 1) + T3 * ( (1 - m) * phi - 1 )
     res <- list(iters = i, loglik = loglik, param = param)
   } 
   
-  list(mes <- mes, res <- res)
+  list(mes = mes, res = res)
 }
 
 
