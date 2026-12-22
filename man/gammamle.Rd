@@ -29,7 +29,7 @@ gammamle(x, tol = 1e-09)
 chisq.mle(x, tol = 1e-09)
 weibull.mle(x, tol = 1e-09, maxiters = 100)
 lomax.mle(x, tol = 1e-09)
-foldnorm.mle(x, tol = 1e-09)
+foldnorm.mle(x, tol = 1e-07)
 betaprime.mle(x, tol = 1e-09)
 logcauchy.mle(x, tol = 1e-09)
 loglogistic.mle(x, tol = 1e-09)
@@ -50,7 +50,8 @@ lindley.mle(x)
 A vector with positive valued data (zeros are not allowed).
 }
 \item{tol}{
-The tolerance level up to which the maximisation stops; set to 1e-09 by default.
+The tolerance level up to which the maximisation stops; set to 1e-09 by default
+(1e-07 for foldnorm.mle).
 }
 \item{maxiters}{
 The maximum number of iterations the Newton-Raphson will perform. 
