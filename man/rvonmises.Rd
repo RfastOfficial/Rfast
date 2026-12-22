@@ -9,7 +9,7 @@ It generates random vectors following the von Mises distribution. The data can b
 }
 
 \usage{
-rvonmises(n, m, k, rads = TRUE, parallel = FALSE, cores = 0)
+rvonmises(n, m, k, rads = TRUE, parallel = FALSE, cores = 0, seed = rangen::new.seed())
 }
 
 \arguments{
@@ -31,6 +31,11 @@ Run the algorithm in parallel. The parallel algorithm needs memory.
 \item{cores}{
 Number of cores to use for parallelism. Valid only when argument parallel is set to TRUE. 
 Default value is 0 and it means the maximum supported cores.
+}
+\item{seed}{
+A seed object created by \code{\link[rangen]{new.seed}}. To reproduce a result, pass
+\code{rangen::new.seed(x)} with the same \code{x}. Not supported when argument parallel
+is set to TRUE.
 }
 }
 
