@@ -23,5 +23,5 @@ total.dista <- function(xnew, x, type = "euclidean", k = 0, square = FALSE, p = 
         xnew <- t(xnew)
         x <- t(x)
     }
-    .Call(Rfast_total_dista, xnew, x, type, square, p, k, parallel)
+    .Call(Rfast_total_dista, xnew, x, type, square, p, k, parallel, 0)
 }
