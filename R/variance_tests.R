@@ -8,8 +8,10 @@ var2test <- function(x, y, alternative = "unequal", logged = FALSE) {
     
   if ( alternative == "unequal" ) {
     if ( logged ) {
+      ## a is a log-probability, so the other tail is not 1 - a: ask for it directly.
       a <- pf( stat, n1 - 1, n2 - 1, log.p = TRUE )
-      pvalue <- log(2) + min(a, 1 - a)  
+      b <- pf( stat, n1 - 1, n2 - 1, lower.tail = FALSE, log.p = TRUE )
+      pvalue <- log(2) + min(a, b)  
     } else {
 	  a <- pf( stat, n1 - 1, n2 - 1 )
       pvalue <- 2 * min(a, 1 - a)  
@@ -48,8 +50,10 @@ var2tests <- function(x, y = NULL, ina, alternative = "unequal", logged = FALSE)
     
   if ( alternative == "unequal" ) {
     if ( logged ) {
+      ## a is a log-probability, so the other tail is not 1 - a: ask for it directly.
       a <- pf( stat, n1 - 1, n2 - 1, log.p = TRUE )
-      pvalue <- log(2) + Rfast::rowMins( cbind(a, 1 - a), value = TRUE )  
+      b <- pf( stat, n1 - 1, n2 - 1, lower.tail = FALSE, log.p = TRUE )
+      pvalue <- log(2) + Rfast::rowMins( cbind(a, b), value = TRUE )  
     } else {
 	  a <- pf( stat, n1 - 1, n2 - 1 )
       pvalue <- 2 * Rfast::rowMins( cbind(a, 1 - a), value = TRUE )  
@@ -78,8 +82,10 @@ vartest <- function(x, sigma, alternative = "unequal", logged = FALSE, conf = NU
   if ( alternative == "unequal" ) {
   
     if ( logged ) {
+      ## a is a log-probability, so the other tail is not 1 - a: ask for it directly.
       a <- pchisq( stat, n - 1, log.p = TRUE )
-      pvalue <- log(2) + Rfast::rowMins( cbind(a, 1 - a), value = TRUE ) 
+      b <- pchisq( stat, n - 1, lower.tail = FALSE, log.p = TRUE )
+      pvalue <- log(2) + Rfast::rowMins( cbind(a, b), value = TRUE ) 
     } else {
       a <- pchisq( stat, n - 1 )
       pvalue <- 2 * Rfast::rowMins( cbind(a, 1 - a), value = TRUE ) 	

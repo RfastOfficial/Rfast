@@ -270,7 +270,7 @@ rm.lines <- function(y, x, logged = FALSE) {
   s <- Rfast::colVars(be, std = TRUE)
   stat <- sqrt(n) * Rfast::colmeans(be) / s
   if ( logged ) {
-    pvalue <- 2 * pt( abs(stat), n - 1, lower.tail = FALSE, log.p = TRUE ) 
+    pvalue <- log(2) + pt( abs(stat), n - 1, lower.tail = FALSE, log.p = TRUE ) 
   } else  pvalue <- 2 * pt( abs(stat), n - 1, lower.tail = FALSE) 
   cbind(stat, pvalue)
 }
