@@ -8,24 +8,18 @@
 using namespace Rcpp;
 using std::tgamma;
 
+// Integer and logical input used to fall through to a branch that wrote the
+// double result back through INTEGER(f), truncating it: Trigamma(2L) returned
+// 0 instead of 0.6449. Coercing to double first gives every input the
+// REALSXP path; coerceVector keeps names and dim, and maps NA_integer_ to NA.
 SEXP Trigamma(SEXP x){
-  int n=LENGTH(x);
-  SEXP f=PROTECT(Rf_duplicate(x));
-  switch(TYPEOF(x)){
-    case REALSXP:{
-      double *start_f=REAL(f),*start_x=REAL(x),*end_x=start_x+n;
-      for(;start_x!=end_x;++start_x,++start_f)
-        *start_f=trigamma(*start_x);
-      break;
-    }
-    default:{
-      int *start_f=INTEGER(f),*start_x=INTEGER(x),*end_x=start_x+n;
-      for(;start_x!=end_x;++start_x,++start_f)
-        *start_f=trigamma(*start_x);
-      break;
-    }
-  }
-  UNPROTECT(1);
+  SEXP xd=PROTECT(Rf_coerceVector(x,REALSXP));
+  const int n=LENGTH(xd);
+  SEXP f=PROTECT(Rf_duplicate(xd));
+  double *start_f=REAL(f),*start_x=REAL(xd),*end_x=start_x+n;
+  for(;start_x!=end_x;++start_x,++start_f)
+    *start_f=trigamma(*start_x);
+  UNPROTECT(2);
   return f;
 }
 
@@ -39,24 +33,18 @@ END_RCPP
 }
 
 
+// Integer and logical input used to fall through to a branch that wrote the
+// double result back through INTEGER(f), truncating it: Digamma(2L) returned
+// 0 instead of 0.4228. Coercing to double first gives every input the
+// REALSXP path; coerceVector keeps names and dim, and maps NA_integer_ to NA.
 SEXP Digamma(SEXP x){
-  int n=LENGTH(x);
-  SEXP f=PROTECT(Rf_duplicate(x));
-  switch(TYPEOF(x)){
-    case REALSXP:{
-      double *start_f=REAL(f),*start_x=REAL(x),*end_x=start_x+n;
-      for(;start_x!=end_x;++start_x,++start_f)
-        *start_f=digamma(*start_x);
-      break;
-    }
-    default:{
-      int *start_f=INTEGER(f),*start_x=INTEGER(x),*end_x=start_x+n;
-      for(;start_x!=end_x;++start_x,++start_f)
-        *start_f=digamma(*start_x);
-      break;
-    }
-  }
-  UNPROTECT(1);
+  SEXP xd=PROTECT(Rf_coerceVector(x,REALSXP));
+  const int n=LENGTH(xd);
+  SEXP f=PROTECT(Rf_duplicate(xd));
+  double *start_f=REAL(f),*start_x=REAL(xd),*end_x=start_x+n;
+  for(;start_x!=end_x;++start_x,++start_f)
+    *start_f=digamma(*start_x);
+  UNPROTECT(2);
   return f;
 }
 
@@ -69,24 +57,18 @@ BEGIN_RCPP
 END_RCPP
 }
 
+// Integer and logical input used to fall through to a branch that wrote the
+// double result back through INTEGER(f), truncating it: Lgamma(5L) returned
+// 3 instead of 3.1781. Coercing to double first gives every input the
+// REALSXP path; coerceVector keeps names and dim, and maps NA_integer_ to NA.
 SEXP Lgamma(SEXP x){
-  int n=LENGTH(x);
-  SEXP f=PROTECT(Rf_duplicate(x));
-  switch(TYPEOF(x)){
-    case REALSXP:{
-      double *start_f=REAL(f),*start_x=REAL(x),*end_x=start_x+n;
-      for(;start_x!=end_x;++start_x,++start_f)
-        *start_f=lgamma(*start_x);
-      break;
-    }
-    default:{
-      int *start_f=INTEGER(f),*start_x=INTEGER(x),*end_x=start_x+n;
-      for(;start_x!=end_x;++start_x,++start_f)
-        *start_f=lgamma(*start_x);
-      break;
-    }
-  }
-  UNPROTECT_PTR(f);
+  SEXP xd=PROTECT(Rf_coerceVector(x,REALSXP));
+  const int n=LENGTH(xd);
+  SEXP f=PROTECT(Rf_duplicate(xd));
+  double *start_f=REAL(f),*start_x=REAL(xd),*end_x=start_x+n;
+  for(;start_x!=end_x;++start_x,++start_f)
+    *start_f=lgamma(*start_x);
+  UNPROTECT(2);
   return f;
 }
 
