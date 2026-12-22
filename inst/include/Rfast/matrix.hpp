@@ -290,13 +290,13 @@ namespace Rfast
 						switch (Type::type<SEXP>(s->get()))
 						{
 						case Type::Types::REAL:
-							setResult<colvec, std::stable_sort>(f, i, false, s, [](double x, double y){return x>y;});
+							setResult<colvec, std::stable_sort>(f, i++, false, s, [](double x, double y){return x>y;});
 							break;
 						case Type::Types::INT:
-							setResult<colvec, std::stable_sort>(f, i, false, s, [](double x, double y){return x>y;});
+							setResult<colvec, std::stable_sort>(f, i++, false, s, [](double x, double y){return x>y;});
 							break;
 						case Type::Types::LOGICAL:
-							setResult<colvec, std::stable_sort>(f, i, false, s, [](double x, double y){return x>y;});
+							setResult<colvec, std::stable_sort>(f, i++, false, s, [](double x, double y){return x>y;});
 							break;
 						case Type::Types::FACTOR:
 							f.col(i++) = FactorVector::sort<colvec>(s->get(), descend);
@@ -344,13 +344,13 @@ namespace Rfast
 						switch (Type::type<SEXP>(s->get()))
 						{
 						case Type::Types::REAL:
-							setResult<colvec, std::sort>(f, i, false, s, [](double x, double y){return x>y;});
+							setResult<colvec, std::sort>(f, i++, false, s, [](double x, double y){return x>y;});
 							break;
 						case Type::Types::INT:
-							setResult<colvec, std::sort>(f, i, false, s, [](double x, double y){return x>y;});
+							setResult<colvec, std::sort>(f, i++, false, s, [](double x, double y){return x>y;});
 							break;
 						case Type::Types::LOGICAL:
-							setResult<colvec, std::sort>(f, i, false, s, [](double x, double y){return x>y;});
+							setResult<colvec, std::sort>(f, i++, false, s, [](double x, double y){return x>y;});
 							break;
 						case Type::Types::FACTOR:
 							f.col(i++) = FactorVector::sort<colvec>(s->get(), descend);
@@ -1582,6 +1582,9 @@ namespace Rfast
 		// 		ff[i]=Rfast::shuffle<NumericVector>(y,engine);
 		// 	}
 		// }else{
+		// i is the output column; every case must advance it (setResult takes it by
+		// value). It used to stay 0, so all columns were written into f[0], the
+		// rest of f stayed NULL, and building the data.frame failed.
 		int i = 0;
 		for (DataFrame::iterator s = x.begin(); s < x.end(); ++s)
 		{
@@ -1589,13 +1592,13 @@ namespace Rfast
 			switch (Type::type<SEXP>(s->get()))
 			{
 			case Type::Types::REAL:
-				setResult<NumericVector>(f, i, s, Rfast::shuffle<colvec>, engine);
+				setResult<NumericVector>(f, i++, s, Rfast::shuffle<colvec>, engine);
 				break;
 			case Type::Types::INT:
-				setResult<NumericVector>(f, i, s, Rfast::shuffle<colvec>, engine);
+				setResult<NumericVector>(f, i++, s, Rfast::shuffle<colvec>, engine);
 				break;
 			case Type::Types::LOGICAL:
-				setResult<NumericVector>(f, i, s, Rfast::shuffle<colvec>, engine);
+				setResult<NumericVector>(f, i++, s, Rfast::shuffle<colvec>, engine);
 				break;
 			case Type::Types::FACTOR:
 				// f[i] = FactorVector::sort<colvec>(s->get(), descend);
