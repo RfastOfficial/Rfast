@@ -117,16 +117,19 @@ vartests <- function(x, ina, type = "levene", logged = FALSE) {
   n <- dim(x)[1]
   z <- t(x)
 
+  ## Both tests are a one-way ANOVA on the ABSOLUTE deviations from the group
+  ## centre. xina is transposed first so that each variable (now a row) has its
+  ## own centre subtracted.
   if ( type == "levene" )  {
     for (i in 1:k) {
       xina <- x[ina == i, ]
-      z[, ina == i ] <- t( xina - Rfast::colmeans(xina) )
+      z[, ina == i ] <- abs( t(xina) - Rfast::colmeans(xina) )
     }
 
   } else {
     for (i in 1:k) {  
       xina <- x[ina == i, ]
-      z[, ina == i ] <- t( xina - Rfast::colMedians( xina ) )
+      z[, ina == i ] <- abs( t(xina) - Rfast::colMedians( xina ) )
     }
   }
 
@@ -138,6 +141,6 @@ vartests <- function(x, ina, type = "levene", logged = FALSE) {
   mst <- (a - b) / ( k - 1)
   mse <- (sz2 - a) / ( n - k)
   fa <- mst / mse
-  pvalue <- pf(fa, k - 1, n - k, lower.tail = TRUE, log.p = logged)
+  pvalue <- pf(fa, k - 1, n - k, lower.tail = FALSE, log.p = logged)
   cbind(fa, pvalue)
 }
