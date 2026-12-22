@@ -51,9 +51,15 @@ List read_examples(string path_man, const bool full_paths = false)
 			{
 				files_long_lines.push_back(rd_file.filename(full_paths));
 			}
+			// files[i] must name the Rd that examples[i] came from. all_rd used to
+			// be filled for every readable Rd while examples skipped the ones with
+			// no \examples section, so one example-less file shifted every later
+			// pairing and checkExamples blamed the wrong file for an error.
 			if (!tmp.empty())
+			{
 				examples.push_back(tmp);
-			all_rd.push_back(rd_file.filename(full_paths));
+				all_rd.push_back(rd_file.filename(full_paths));
+			}
 		}
 		else
 		{
