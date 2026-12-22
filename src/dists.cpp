@@ -745,38 +745,20 @@ RcppExport SEXP Rfast_dist_vec(SEXP xSEXP, SEXP methodSEXP, SEXP sqrSEXP, SEXP p
 
 namespace DistTotal
 {
-	template <class Function, bool parallel>
+	// This inner loop is already executing inside the caller's parallel for, one
+	// iteration of i per thread, so it must stay serial. It previously opened a
+	// nested "omp parallel" region without a "for", which made every thread of
+	// the inner team walk the whole j loop and multiplied the total by the team
+	// size whenever nested parallelism was enabled.
+	template <class Function>
 	double dist_inner(mat &xx, colvec &xv, size_t i, size_t ncl, size_t nrw, Function func)
 	{
 		double a = 0.0;
-		if constexpr (parallel)
+		for (size_t j = i + 1; j < ncl; ++j)
 		{
-#ifdef _OPENMP
-	#pragma omp parallel
-	{
-#endif
-				for (size_t j = i + 1; j < ncl; ++j)
-				{
-					colvec y(xx.begin_col(j), nrw, false);
-					double tmp = func(xv, y);	
-#ifdef _OPENMP
-	#pragma omp atomic
-#endif
-					a += tmp;
-				}
-#ifdef _OPENMP
-}
-#endif
+			colvec y(xx.begin_col(j), nrw, false);
+			a += func(xv, y);
 		}
-		else
-		{
-			for (size_t j = i + 1; j < ncl; ++j)
-			{
-				colvec y(xx.begin_col(j), nrw, false);
-				a += func(xv, y);
-			}
-		}
-
 		return a;
 	}
 
@@ -794,7 +776,7 @@ namespace DistTotal
 			for (size_t i = 0; i < ncl - 1; ++i)
 			{
 				colvec xv(xx.begin_col(i), nrw, false);
-				double tmp = dist_inner<Function,true>(xx, xv, i, ncl, nrw, func);
+				double tmp = dist_inner<Function>(xx, xv, i, ncl, nrw, func);
 				
 #ifdef _OPENMP
 	#pragma omp atomic
@@ -807,7 +789,7 @@ namespace DistTotal
 			for (size_t i = 0; i < ncl - 1; ++i)
 			{
 				colvec xv(xx.begin_col(i), nrw, false);
-				a += dist_inner<Function,false>(xx, xv, i, ncl, nrw, func);
+				a += dist_inner<Function>(xx, xv, i, ncl, nrw, func);
 			}
 		}
 		return a;
