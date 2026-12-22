@@ -258,28 +258,34 @@ static long double powers[] = {0,1e+1,1e+2,1e+3,1e+4,1e+5,1e+6,1e+7
 								,1e+14,1e+15,1e+16};
 
 //Round
+// Rounds x to dg decimal places (0 <= dg <= 15), halves away from zero.
+// Values the long long arithmetic below cannot represent are returned as they
+// are: NA, NaN, +-Inf, and any |x| * 10^(dg+1) beyond the range of long long --
+// at that magnitude a double has no digit left at position dg to round. The
+// old code checked only NA, and only on one of the two paths; everything else
+// was cast to long long, which is undefined behaviour. In practice
+// Round(1000.123, 15) returned -922.3372 and Round(NaN, 2) -9.2e15.
 double my_round_gen_na_rm(double x,const int& dg){
-  if(R_IsNA(x)){
+  if(!R_FINITE(x)){
     return x;
   }
-  long long int t=powers[dg+1];
-  const bool nx=x<0;
-  long long int y= nx ? -x*t : x*t;
+  const long long int t=powers[dg+1];
+  const double ax= x<0 ? -x : x;
+  if(ax*t>=9.0e18){
+    return x;
+  }
+  long long int y=ax*t;
   const int m=y%10;
   y= m>4 ? y+10-m : y-m ;
-  x=y;
-  return nx ? -x/t : x/t ; 
+  const double r=(double)y/t;
+  return x<0 ? -r : r;
 }
 
 
+// Both entry points are NA-safe now. This used to be an unchecked copy of the
+// function above, and Round() selected it for the default na.rm = FALSE.
 double my_round_gen_simple(double x,const int& dg){
-  long long int t=powers[dg+1];
-  const bool nx=x<0;
-  long long int y= nx ? -x*t : x*t;
-  const int m=y%10;
-  y= m>4 ? y+10-m : y-m ;
-  x=y;
-  return nx ? -x/t : x/t ; 
+  return my_round_gen_na_rm(x,dg);
 }
 
 //Norm

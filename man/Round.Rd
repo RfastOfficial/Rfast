@@ -17,15 +17,23 @@ Round(x,digit=0,na.rm = FALSE)
 A numeric matrix/vector with data or NA. NOT integer values. 
 }
 \item{digit}{
-An integer value for 0...N-1 where N is the number of the digits. By default is 0.
+An integer, by default 0: the number of decimal places to keep. Negative values round to tens,
+hundreds and so on, as in \code{\link{round}}: \code{Round(123.456, -1)} is 120. Values above
+15 are treated as 15.
 }
 \item{na.rm}{
-TRUE or FAlSE for remove NAs if exists.
+Kept for compatibility. NA, NaN and Inf are always returned unchanged, whatever its value.
 }
 }
 
 \details{
 Round is a very fast C++ implementation. Especially for large data. It handles NA.
+
+Halves are rounded away from zero: \code{Round(0.5)} is 1 and \code{Round(2.5)} is 3. Base
+\code{\link{round}} follows IEC 60559 instead and gives 0 and 2.
+
+Values too large to have any digit left at position \code{digit} -- for example
+\code{Round(1000.123, 15)} -- are returned unchanged.
 }
 
 \value{
