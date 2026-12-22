@@ -87,7 +87,11 @@ static void Rank_min(NumericVector& x,NumericVector& f,const bool descend, const
   const int n=x.size();
   int i,j=0;
   NumericVector xx=clone(x);
-  vector<int> ind=Order_rank<vector<int>,NumericVector>(xx,descend,false,0,1,parallel);
+  // k = 0: order all n elements. k = 1 made Order_rank return n - 1 indices
+  // (it is meant for callers that append a sentinel, which this one does not),
+  // so the loop below read ind[n - 1] past the end and wrote f[] at whatever
+  // index it found there.
+  vector<int> ind=Order_rank<vector<int>,NumericVector>(xx,descend,false,0,0,parallel);
   double v=xx[ind[j]];
   f[ind[0]]=1;
   for(i=1;i<n;++i){
