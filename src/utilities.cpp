@@ -647,10 +647,33 @@ SEXP Round_na_rm(SEXP x, const int dg) {
   return f;
 }
 
+// Negative digits round to tens, hundreds, ...: Round(123.456, -1) is 120, as
+// with base R's round(). The value is scaled down by 10^-dg, rounded to 0
+// digits by the same helper and scaled back up. dg is bounded at -308 so the
+// scale stays finite; beyond that every finite double rounds to 0 anyway.
+static SEXP Round_negative(SEXP x, const int dg) {
+  const int n = LENGTH(x);
+  const double s = std::pow(10.0, dg < -308 ? 308 : -dg);
+  SEXP f = PROTECT(Rf_duplicate(x));
+  double *start = REAL(x), *end = start + n, *ff = REAL(f);
+  for (; start != end; ++start, ++ff)
+    *ff = my_round_gen_na_rm(*start / s, 0) * s;
+  UNPROTECT(1);
+  return f;
+}
+
 //[[Rcpp::export]]
 SEXP Round(SEXP x, const int dg, const bool na_rm) {
-  return na_rm ? Round_simple(x, dg > 15 ? 15 : dg)
-               : Round_na_rm(x, dg > 15 ? 15 : dg);
+  // powers[] holds 17 entries and is indexed as dg + 1, so dg = -1 used to read
+  // its 0 entry and divide by zero, and anything lower read out of bounds.
+  // Negative digits now have their own path, with R's meaning.
+  if (dg < 0)
+    return Round_negative(x, dg);
+  // The two branches used to be swapped -- na.rm = TRUE took the one WITHOUT
+  // the NA test -- and only one of them was safe at all. Both are NA-safe now,
+  // so na.rm no longer changes the result; it is kept for compatibility.
+  const int d = dg > 15 ? 15 : dg;
+  return na_rm ? Round_na_rm(x, d) : Round_simple(x, d);
 }
 
 RcppExport SEXP Rfast_Round(SEXP x, SEXP dgSEXP, SEXP na_rmSEXP) {
