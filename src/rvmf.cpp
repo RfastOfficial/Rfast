@@ -177,6 +177,9 @@ void rvmf(unsigned int n, colvec mu, double k, mat &out, const bool parallel, co
 	rangen::Seed *seed  = new rangen::Seed(rangen::get_cur_nano())) {
 
 	if (k > 0.0) {
+		if (mu.n_elem < 2) {
+			stop("Error: mu must have at least 2 elements when k > 0.\n");
+		}
 		mu = mu / sqrt(sum(square(mu)));
 		const unsigned int d1 = mu.n_elem - 1;
 		mat S(n, d1 + 1, fill::none), S_h(S.begin(), n, d1, false);
@@ -191,7 +194,11 @@ void rvmf(unsigned int n, colvec mu, double k, mat &out, const bool parallel, co
 		tmp = sqrt( tmp / tmp2);
         S_h.each_col() %= tmp;
 
-		const double M = accu(abs(-mu(span(0, d1))));
+		// Distance of mu from the reference direction ini = (0,...,0,1), measured
+		// over the leading d1 coordinates only. Including mu[d1] here made M >= 1
+		// always, so neither shortcut ever fired and rotation() normalised a zero
+		// vector for mu = (0,...,0,+-1), returning NaN.
+		const double M = accu(abs(mu(span(0, d1 - 1))));
 		if (M + std::abs(1 - mu[mu.n_elem-1]) < 1e-13) {
 			out = S;
 		} else if (M + std::abs(1 + mu[mu.n_elem-1]) < 1e-13) {
