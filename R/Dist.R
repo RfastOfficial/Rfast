@@ -53,7 +53,7 @@ total.dist <- function(x,method = "euclidean", square = FALSE,p=0) {
     }
   if(method != "haversine")
 	x <- t(x)
-  .Call(Rfast_total_dists,x,method,square,p,FALSE)
+  .Call(Rfast_total_dists,x,method,square,p,FALSE,0)
 }
 
 #[export]
