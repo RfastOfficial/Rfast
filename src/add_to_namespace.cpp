@@ -30,13 +30,19 @@ List add_to_namespace(const string dir_to_export,const string dir_to_file, const
         exported_files+=newfile+',';
     }
     exported_files[exported_files.size()-1]=')';
-    exported_files+="\n\nexport(";
-
-    for(auto& newfile : special){
-        exported_files+=newfile+',';
-    }
-    exported_files[exported_files.size()-1]=')';
     exported_files+="\n\n";
+
+    // Write a second export() only when there are special exports. With none,
+    // the ')' assignment overwrote the '(' of "export(" and wrote "export)",
+    // which R cannot parse.
+    if(!special.empty()){
+        exported_files+="export(";
+        for(auto& newfile : special){
+            exported_files+=newfile+',';
+        }
+        exported_files[exported_files.size()-1]=')';
+        exported_files+="\n\n";
+    }
 
     array<string,2> s3_names;
     for(auto& newfile : s3){

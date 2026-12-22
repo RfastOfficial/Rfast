@@ -808,10 +808,18 @@ List read_functions_and_signatures(string path,const bool full_paths)
         l["signatures"] = signatures;
     if (!hidden_functions_names.empty())
         l["hidden functions"] = hidden_functions_names;
+    // Always create every key, as "s3" already was. Callers read
+    // exp["special"] and exp["functions"] unconditionally, so a package with no
+    // special exports made AddToNamespace fail with
+    // "Index out of bounds: [index='special']" on every call.
     if (!exported_special_functions.empty())
         exp["special"] = exported_special_functions;
+    else
+        exp["special"] = std::vector<string>();
     if (!exported_functions_names.empty())
         exp["functions"] = exported_functions_names;
+    else
+        exp["functions"] = std::vector<string>();
     if (!exported_functions_s3.empty())
         exp["s3"] = exported_functions_s3;
     else
