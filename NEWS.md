@@ -327,7 +327,7 @@
 >
 > How to use it
 >
-> 1. Just add in "LinkingTo" in your NAMESPACE file the "Rfast" or in Rstudio add in the file "//[[Rcppdepends(Rfast)]]".
+> 1. Just add "Rfast" to "LinkingTo" in your DESCRIPTION file, or in RStudio add to the file "// [[Rcpp::depends(Rfast)]]".
 >
 >  
 >  Include in your cpp files the header "Rfast.h" and enjoy!
