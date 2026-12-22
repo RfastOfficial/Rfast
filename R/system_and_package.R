@@ -156,7 +156,7 @@ RemoveFromNamespace <- function(path.namespace,files.to.remove) {
 
 #[export]
 read.directory <- function(path.directory) {
-  .Deprecated("This function will be permanently removed.")
+  .Deprecated(msg = "read.directory() is deprecated and will be removed.")
 }
 
 #[export]

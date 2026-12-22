@@ -1,7 +1,7 @@
 #[export]
 dista <- function(xnew, x, type = "euclidean", k = 0, index = FALSE, trans = TRUE, square = FALSE, p = 0, result = "matrix", parallel = FALSE, cores = 0) {
     if (type == "canberra1" || type == "canberra2") {
-        .Deprecated("The replacement type is \"canberra\"", "Rfast")
+        .Deprecated(msg = "Types \"canberra1\" and \"canberra2\" are deprecated; use type = \"canberra\" instead.")
     }
     if(type != "haversine"){
         xnew <- t(xnew)
@@ -18,7 +18,7 @@ dista <- function(xnew, x, type = "euclidean", k = 0, index = FALSE, trans = TRU
 
 #[export]
 total.dista <- function(xnew, x, type = "euclidean", k = 0, square = FALSE, p = 0, parallel = FALSE) {
-    .Deprecated("Use dista(x, result = \"sum\")", "Rfast")
+    .Deprecated(new = "dista", msg = "total.dista() is deprecated; use dista(xnew, x, result = \"sum\") instead.")
     if(type != "haversine"){
         xnew <- t(xnew)
         x <- t(x)

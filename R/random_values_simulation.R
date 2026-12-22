@@ -1,6 +1,6 @@
 # [export]
 matrnorm <- function(n, p, seed = NULL) {
-  .Deprecated(new = "Rnorm,mat(n, p)", msg = "Seed argument in package rangen can be changed via `setSeed`",package = "rangen")
+  .Deprecated(new = "rangen::Rnorm.mat", msg = "matrnorm() is deprecated: it has moved to package rangen. Use rangen::Rnorm.mat() instead; for a reproducible result pass seed = rangen::new.seed(x).")
   if ( !is.null(seed) ) zigg::zsetseed(seed)
   matrix( zigg::zrnorm(n * p), ncol = p )
 }
@@ -8,7 +8,7 @@ matrnorm <- function(n, p, seed = NULL) {
 
 # [export]
 racg <- function(n, sigma, seed = NULL) {
-  .Deprecated(new = "racg(n, sigma, seed)", msg = "Just moved to another package.",package = "rangen")
+  .Deprecated(new = "rangen::racg", msg = "racg() is deprecated: it has moved to package rangen. Use rangen::racg() instead; for a reproducible result pass seed = rangen::new.seed(x).")
   ## n is the sample size,
   ## mu is the mean vector and
   ## sigma is the covariance matrix
@@ -23,7 +23,7 @@ racg <- function(n, sigma, seed = NULL) {
 
 # [export]
 rbing <- function(n, lam) {
-  .Deprecated(new = "rbing(n, lam)", msg = "Just moved to another package.",package = "rangen")
+  .Deprecated(new = "rangen::rbing", msg = "rbing() is deprecated: it has moved to package rangen. Use rangen::rbing() instead; for a reproducible result pass seed = rangen::new.seed(x).")
   .Call(Rfast_rbing, n, lam)
 }
 
@@ -31,7 +31,7 @@ rbing <- function(n, lam) {
 ######### Simulation using any symmetric A matrix
 # [export]
 rbingham <- function(n, A) {
-  .Deprecated(new = "rbingham(n, A)", msg = "Just moved to another package.",package = "rangen")
+  .Deprecated(new = "rangen::rbingham", msg = "rbingham() is deprecated: it has moved to package rangen. Use rangen::rbingham() instead; for a reproducible result pass seed = rangen::new.seed(x).")
   p <- dim(A)[2] ## dimensionality of A
   eig <- eigen(A)
   lam <- eig$values ## eigenvalues
@@ -46,7 +46,7 @@ rbingham <- function(n, A) {
 
 # [export]
 rmvlaplace <- function(n, lam, mu, G, seed = NULL) {
-  .Deprecated(new = "rmvlaplace(n, lam, mu, G, seed)", msg = "Just moved to another package.",package = "rangen")
+  .Deprecated(new = "rangen::rmvlaplace", msg = "rmvlaplace() is deprecated: it has moved to package rangen. Use rangen::rmvlaplace() instead; for a reproducible result pass seed = rangen::new.seed(x).")
   ## n is the sample size
   ## lam is the parameter of the exponential distribution
   ## m is the mean vector
@@ -66,7 +66,7 @@ rmvlaplace <- function(n, lam, mu, G, seed = NULL) {
 
 # [export]
 rmvnorm <- function(n, mu, sigma, seed = NULL) {
-  .Deprecated(new = "rmvnorm(n, mu, sigma, seed)", msg = "Just moved to another package.",package = "rangen")
+  .Deprecated(new = "rangen::rmvnorm", msg = "rmvnorm() is deprecated: it has moved to package rangen. Use rangen::rmvnorm() instead; for a reproducible result pass seed = rangen::new.seed(x).")
   p <- length(mu)
   if (!is.null(seed)) zigg::zsetseed(seed)
   x <- rangen::Rnorm.mat(n, p)
@@ -76,7 +76,7 @@ rmvnorm <- function(n, mu, sigma, seed = NULL) {
 
 # [export]
 rmvt <- function(n, mu, sigma, v, seed = NULL) {
-  .Deprecated(new = "rmvt(n, mu, sigma, v, seed)", msg = "Just moved to another package.",package = "rangen")
+  .Deprecated(new = "rangen::rmvt", msg = "rmvt() is deprecated: it has moved to package rangen. Use rangen::rmvt() instead; for a reproducible result pass seed = rangen::new.seed(x).")
   ## n is the sample size
   ## mu is the mean vector
   ## sigma is the covariance matrix
@@ -92,7 +92,7 @@ rmvt <- function(n, mu, sigma, v, seed = NULL) {
 
 # [export]
 Rnorm <- function(n, m = 0, s = 1, seed = NULL) {
-  .Deprecated(new = "Rnorm(n, m, s)", msg = "Seed argument in package rangen can be changed via `setSeed`",package = "rangen")
+  .Deprecated(new = "rangen::Rnorm", msg = "Rnorm() is deprecated: it has moved to package rangen. Use rangen::Rnorm() instead; for a reproducible result pass seed = rangen::new.seed(x).")
   if (!is.null(seed)) zigg::zsetseed(seed)
   if (m == 0 & s == 1) {
     x <- zigg::zrnorm(n)
