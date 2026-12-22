@@ -380,33 +380,25 @@ RcppExport SEXP Rfast_dist(SEXP xSEXP, SEXP methodSEXP, SEXP sqrSEXP, SEXP pSEXP
 
 namespace DistVector
 {
-	template <class Function, bool parallel>
-	void dist_inner(mat &xx, colvec &xv, size_t i, size_t ncl, size_t nrw, colvec &ff, size_t &k, Function func)
+	// Index of the first pair (i, j > i) in the packed column-pair layout the
+	// serial path produces. Deriving it from i lets every thread write a
+	// disjoint, deterministic slice of ff.
+	inline size_t pair_offset(size_t i, size_t ncl)
 	{
-		if constexpr (parallel)
+		return i * (ncl - 1) - i * (i - 1) / 2;
+	}
+
+	// k is the starting offset for row i, passed BY VALUE. It used to be a
+	// shared reference incremented under omp atomic while ff[k] was read
+	// outside the atomic, so parallel runs overwrote and skipped slots and
+	// scrambled the pair order.
+	template <class Function>
+	void dist_inner(mat &xx, colvec &xv, size_t i, size_t ncl, size_t nrw, colvec &ff, size_t k, Function func)
+	{
+		for (size_t j = i + 1; j < ncl; ++j)
 		{
-      #ifdef _OPENMP
-#pragma omp parallel
-      #endif
-			{
-				for (size_t j = i + 1; j < ncl; ++j)
-				{
-					colvec y(xx.begin_col(j), nrw, false);
-					ff[k] = func(xv, y);	
-#ifdef _OPENMP
-	#pragma omp atomic
-#endif
-					++k;
-				}
-			}
-		}
-		else
-		{
-			for (size_t j = i + 1; j < ncl; ++j)
-			{
-				colvec y(xx.begin_col(j), nrw, false);
-				ff[k++] = func(xv, y);
-			}
+			colvec y(xx.begin_col(j), nrw, false);
+			ff[k++] = func(xv, y);
 		}
 	}
 
@@ -417,7 +409,6 @@ namespace DistVector
 		NumericVector f(proper_size(nrw, ncl));
 		colvec ff(f.begin(), f.size(), false);
 		mat xx(x.begin(), nrw, ncl, false);
-		size_t k = 0;
 		if (parallel)
 		{
 #ifdef _OPENMP
@@ -426,7 +417,7 @@ namespace DistVector
 			for (size_t i = 0; i < ncl - 1; ++i)
 			{
 				colvec xv(xx.begin_col(i), nrw, false);
-				dist_inner<Function, true>(xx, xv, i, ncl, nrw, ff, k, func);
+				dist_inner<Function>(xx, xv, i, ncl, nrw, ff, pair_offset(i, ncl), func);
 			}
 		}
 		else
@@ -434,7 +425,7 @@ namespace DistVector
 			for (size_t i = 0; i < ncl - 1; ++i)
 			{
 				colvec xv(xx.begin_col(i), nrw, false);
-				dist_inner<Function, false>(xx, xv, i, ncl, nrw, ff, k, func);
+				dist_inner<Function>(xx, xv, i, ncl, nrw, ff, pair_offset(i, ncl), func);
 			}
 		}
 		return f;
@@ -455,8 +446,7 @@ namespace DistVector
 		mat xx(x.begin(), nrw, ncl, false);
 		colvec ff(f.begin(), f.size(), false);
 		mat x_abs = abs(xx);
-		size_t k = 0;
-		
+
 		if (parallel)
 		{
 #ifdef _OPENMP
@@ -466,20 +456,18 @@ namespace DistVector
 			{
 				colvec xv(xx.begin_col(i), nrw, false);
 				colvec absx(x_abs.begin_col(i), nrw, false);
-				for (size_t j = i + 1; j < ncl; ++j)
+				// Same shared-counter race as dist_inner: k is now derived from i.
+				size_t k = pair_offset(i, ncl);
+				for (size_t j = i + 1; j < ncl; ++j, ++k)
 				{
 					ff[k] = sum(abs(xv - xx.col(j)) / (absx + x_abs.col(j)));
-					
-#ifdef _OPENMP
-	#pragma omp atomic
-#endif
-					++k;
 				}
 			}
 		}
 		else
 		{
-				for (size_t i = 0; i < ncl - 1; ++i)
+			size_t k = 0;
+			for (size_t i = 0; i < ncl - 1; ++i)
 			{
 				colvec xv(xx.begin_col(i), nrw, false);
 				colvec absx(x_abs.begin_col(i), nrw, false);
