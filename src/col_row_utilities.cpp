@@ -171,8 +171,11 @@ SEXP col_false(SEXP x)
 	const int p = Rf_ncols(x), n = Rf_nrows(x);
 	SEXP f = Rf_allocVector(INTSXP, p);
 	int *ff = INTEGER(f), *xx = LOGICAL(x), *endx = xx + LENGTH(x);
-	for (; xx != endx; xx += p, ++ff)
-		*ff = n - True(xx, xx + p);
+	// A column holds n (= nrows) values in column-major storage, so step by n.
+	// Stepping by p (= ncols) made the loop run n times and write n results into
+	// a vector of length p, past its end whenever n > p, corrupting R's heap.
+	for (; xx != endx; xx += n, ++ff)
+		*ff = n - True(xx, xx + n);
 	return f;
 }
 
