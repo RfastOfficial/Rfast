@@ -69,6 +69,26 @@ using namespace arma;
 // 	}
 // };
 
+// Local generators for the draws that are not part of the rejection sampler.
+// rangen::fill::rnorm / fill::runif draw from the package-wide rangen::norm /
+// rangen::unif and reseed them (runif also resets the global bounds), so every
+// rvmf / rvonmises call changed the state other functions draw from. These
+// seed a local generator the same way -- Norm takes its Ziggurat seed from
+// seed->next(), the uniform reads from *seed -- so the numbers are unchanged.
+template <class T>
+static void fill_std_normal(T &x, rangen::Seed *seed) {
+	rangen::Norm gen;
+	gen.setSeed(seed);
+	for (auto &e : x) e = gen();
+}
+
+template <class T>
+static void fill_uniform(T &x, double min, double max, rangen::Seed *seed) {
+	rangen::rUniform gen(min, max);
+	gen.setSeed(seed);
+	for (auto &e : x) e = gen();
+}
+
 static mat rotation(colvec b) {
 	double ab = b[b.n_elem - 1];
 	colvec ca = -b * ab;
@@ -190,7 +210,7 @@ void rvmf(unsigned int n, colvec mu, double k, mat &out, const bool parallel, co
 		mu = mu / sqrt(sum(square(mu)));
 		const unsigned int d1 = mu.n_elem - 1;
 		mat S(n, d1 + 1, fill::none), S_h(S.begin(), n, d1, false);
-		rangen::fill::rnorm(S_h, 0.0, 1.0, seed);
+		fill_std_normal(S_h, seed);
 		double b = (-2.0 * k + sqrt(4.0 * k * k + d1 * d1)) / d1;
 		double x0 = (1.0 - b) / (1.0 + b);
 		double m = 0.5 * d1;
@@ -219,7 +239,7 @@ void rvmf(unsigned int n, colvec mu, double k, mat &out, const bool parallel, co
 				out = S * A.t();
 		}
 	} else {
-		rangen::fill::rnorm(out, 0.0, 1.0, seed);
+		fill_std_normal(out, seed);
 		out.each_col() /= sqrt(sum(square(out), 1));
 	}
 }
@@ -256,7 +276,7 @@ T rvonmises(unsigned int n, T m, double k, const bool rads, const bool parallel 
 		// so the modulo never took effect and angles were left unwrapped.
 		u.for_each([&](double &v) { v -= std::floor(v / pi_2) * pi_2; });
 	} else {
-		rangen::fill::runif(u, 0.0, pi_2, seed);
+		fill_uniform(u, 0.0, pi_2, seed);
 	}
 	if (!rads) {
 		// Radians back to degrees: multiplying by pi/180 converted the wrong way.
