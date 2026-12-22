@@ -188,7 +188,10 @@ gammamle <- function(x, tol = 1e-09) {
 #[export]
 halfnorm.mle <- function(x) {
   n <- length(x)
-  s <- sqrt( sum(x^2) / n )
+  ## s is the variance: the MLE of sigma^2 is sum(x^2) / n. It was returned as
+  ## sigma.squared after taking a square root, so both the reported value and
+  ## the log-likelihood used sigma where sigma^2 was meant.
+  s <- sum(x^2) / n
   loglik <- n / 2 * log(2 / s / pi) - n / 2
   list(loglik = loglik, sigma.squared = s)
 }
