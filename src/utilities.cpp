@@ -786,12 +786,32 @@ using std::lgamma;
 SEXP Lbeta(SEXP x, SEXP y) {
   SEXP xd = PROTECT(Rf_coerceVector(x, REALSXP));
   SEXP yd = PROTECT(Rf_coerceVector(y, REALSXP));
-  const int n = LENGTH(xd);
-  SEXP f = PROTECT(Rf_duplicate(xd));
-  double *start_f = REAL(f), *start_x = REAL(xd), *start_y = REAL(yd),
-         *end_x = start_x + n;
-  for (; start_x != end_x; ++start_x, ++start_y, ++start_f)
-    *start_f = lgamma(*start_x) + lgamma(*start_y) - lgamma(*start_x + *start_y);
+  const R_xlen_t nx = XLENGTH(xd), ny = XLENGTH(yd);
+  // Recycle the shorter argument, as lbeta() does. The loop used to run over
+  // x's length and step through y in lock-step, so a shorter y was read past
+  // its end. The result takes the attributes (names, dim) of the longer
+  // argument, or of x when both have the same length.
+  if (nx == 0 || ny == 0) {
+    UNPROTECT(2);
+    return Rf_allocVector(REALSXP, 0);
+  }
+  const R_xlen_t n = nx >= ny ? nx : ny;
+  if (n % nx != 0 || n % ny != 0)
+    Rf_warning("longer object length is not a multiple of shorter object length");
+  SEXP f = PROTECT(Rf_duplicate(nx >= ny ? xd : yd));
+  double *pf = REAL(f);
+  const double *px = REAL(xd), *py = REAL(yd);
+  if (nx == ny) {
+    for (R_xlen_t i = 0; i < n; ++i)
+      pf[i] = lgamma(px[i]) + lgamma(py[i]) - lgamma(px[i] + py[i]);
+  } else {
+    for (R_xlen_t i = 0, ix = 0, iy = 0; i < n; ++i) {
+      const double a = px[ix], b = py[iy];
+      pf[i] = lgamma(a) + lgamma(b) - lgamma(a + b);
+      if (++ix == nx) ix = 0;
+      if (++iy == ny) iy = 0;
+    }
+  }
   UNPROTECT(3);
   return f;
 }
