@@ -1036,7 +1036,9 @@ Ret rank_min(T x,const bool descend){
 template<typename Ret,typename T,typename I>
 Ret rank_first(T x,const bool descend,const bool stable){
     const int n=x.n_elem;
-    I ind=Order_rank<I,T>(x,descend,stable,0,1);
+    // k = 0, as in Rank_min: k = 1 drops the last index for callers that append
+    // a sentinel, and rank_first appends none -- the loop read past the end.
+    I ind=Order_rank<I,T>(x,descend,stable,0,0);
     Ret f(n);
     for(int i=0;i<n;++i){
         f[ind[i]]=i+1;
