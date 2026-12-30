@@ -9,6 +9,10 @@
 >  | -------------------  | ------------------------------- |
 >  |  Dist | The results of "hellinger", "harmonic_mean" and "sorensen" change: the formulas were wrong. "cosine" as a matrix or a sum now returns the cosine, like the vector. |
 >  |  dista | The results of "hellinger", "harmonic_mean" and "sorensen" change: the formulas were wrong. |
+>  |  Dist, dista | "jensen_shannon" now includes the factor 0.5, so the results are half of what they were. |
+>  |  Dist, dista | New method "topsoe". |
+>  |  Dist | Method "itakura_saito" is deprecated, because it is not symmetric. Use dista. |
+>  |  dista | Six calls that gave an error or crashed R now work: "kullback_leibler" and "itakura_saito" with k and result = "sum", "jensen_shannon", "soergel" and "kulczynski" with index = TRUE, "motyka" with result = "sum". |
 >  |  dista | Correct neighbours for "bhattacharyya" with index = TRUE and correct sum for "itakura_saito". |
 >
 
