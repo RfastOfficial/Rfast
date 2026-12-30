@@ -69,26 +69,6 @@ using namespace arma;
 // 	}
 // };
 
-// Local generators for the draws that are not part of the rejection sampler.
-// rangen::fill::rnorm / fill::runif draw from the package-wide rangen::norm /
-// rangen::unif and reseed them (runif also resets the global bounds), so every
-// rvmf / rvonmises call changed the state other functions draw from. These
-// seed a local generator the same way -- Norm takes its Ziggurat seed from
-// seed->next(), the uniform reads from *seed -- so the numbers are unchanged.
-template <class T>
-static void fill_std_normal(T &x, rangen::Seed *seed) {
-	rangen::Norm gen;
-	gen.setSeed(seed);
-	for (auto &e : x) e = gen();
-}
-
-template <class T>
-static void fill_uniform(T &x, double min, double max, rangen::Seed *seed) {
-	rangen::rUniform gen(min, max);
-	gen.setSeed(seed);
-	for (auto &e : x) e = gen();
-}
-
 static mat rotation(colvec b) {
 	double ab = b[b.n_elem - 1];
 	colvec ca = -b * ab;
@@ -112,42 +92,29 @@ static mat rotation(colvec b) {
 // Draws w, the component of each sample along the mean direction, by Wood's
 // rejection sampler.
 //
-// The samples are split into blocks of a fixed size. Each block gets its own
-// child Seed from seed->derive() and its own generators, so what a sample
-// receives depends only on the seed and its block -- not on `parallel`, not
-// on `cores`, and not on which thread ran it.
-//
-// It used to work differently, in four ways that made it wrong:
-//   - every thread called setSeed with the same Seed*, and rangen's
-//     setSeed stores the pointer, so all threads advanced one PCG state at
-//     the same time (a data race);
-//   - rangen::BetaOne is BetaOneT<false>, which draws from the GLOBAL
-//     rangen::norm and rangen::sunif, so the threads also raced on the global
-//     Ziggurat, and each thread's setSeed rebuilt it under the others;
-//   - the rejection loop uses a variable number of draws per sample and
-//     omp for hands samples to threads, so even without races the result
-//     changed with `cores`;
-//   - the serial path reseeded the global rangen::sunif / rangen::norm,
-//     which the whole package shares.
-// The block size is a constant, not derived from `cores`, on purpose: tying
-// it to the thread count would bring the dependence on `cores` back.
+// Every sample has its own Seed, so its value does not depend on `parallel`, on
+// `cores` or on the thread that draws it. The generators are local to each
+// thread: BetaOne_parallel owns its Norm and uniform, while BetaOne would draw
+// from the global ones.
 static colvec rvmf_h(unsigned int n, double ca, double d1, double x0, double m, double k, double b,
 					 const bool parallel, const unsigned int cores,
 					 rangen::Seed *seed) {
 	colvec w(n, fill::none);
 	const double bp1 = 1.0 + b, bm1 = 1.0 - b;
-	constexpr unsigned int block = 1024;
-	const unsigned int nblocks = (n + block - 1) / block;
-	std::vector<rangen::Seed> seeds = seed->derive(nblocks);
+	std::vector<rangen::Seed> seeds = seed->derive(n);
 
-	auto run_block = [&](const unsigned int j) {
-		rangen::Seed &s = seeds[j];
-		rangen::BetaOne_parallel beta(m); // owns its Norm and uniform
+#ifdef _OPENMP
+#pragma omp parallel num_threads(parallel ? cores : 1)
+#endif
+	{
+		rangen::BetaOne_parallel beta(m);
 		rangen::rUniform unif(0, 1);
-		beta.setSeed(&s);
-		unif.setSeed(&s); // same child Seed: this block runs on one thread
-		const unsigned int last = std::min(n, (j + 1) * block);
-		for (unsigned int i = j * block; i < last; ++i) {
+#ifdef _OPENMP
+#pragma omp for
+#endif
+		for (unsigned int i = 0; i < n; ++i) {
+			beta.setSeed(&seeds[i]);
+			unif.setSeed(&seeds[i]);
 			double ta, u, z, tmp = 0;
 			for (ta = -1000.0, u = 1.0; ta - ca < log(u);) {
 				z = beta();
@@ -157,17 +124,6 @@ static colvec rvmf_h(unsigned int n, double ca, double d1, double x0, double m, 
 			}
 			w[i] = tmp;
 		}
-	};
-
-	if (parallel) {
-#ifdef _OPENMP
-#pragma omp parallel for num_threads(cores) schedule(dynamic)
-#endif
-		for (unsigned int j = 0; j < nblocks; ++j)
-			run_block(j);
-	} else {
-		for (unsigned int j = 0; j < nblocks; ++j)
-			run_block(j);
 	}
 	return w;
 }
@@ -210,7 +166,7 @@ void rvmf(unsigned int n, colvec mu, double k, mat &out, const bool parallel, co
 		mu = mu / sqrt(sum(square(mu)));
 		const unsigned int d1 = mu.n_elem - 1;
 		mat S(n, d1 + 1, fill::none), S_h(S.begin(), n, d1, false);
-		fill_std_normal(S_h, seed);
+		rangen::fill::rnorm(S_h, 0.0, 1.0, seed);
 		double b = (-2.0 * k + sqrt(4.0 * k * k + d1 * d1)) / d1;
 		double x0 = (1.0 - b) / (1.0 + b);
 		double m = 0.5 * d1;
@@ -232,14 +188,14 @@ void rvmf(unsigned int n, colvec mu, double k, mat &out, const bool parallel, co
 			out = -S;
 		} else {
 			mat A = rotation(mu);
-			if (parallel){
-				mat tmp = Rfast::matrix_multiplication(S, A, false, true, cores);
-				out = tmp;
-			}else
-				out = S * A.t();
+			// The same routine for both, so that they agree to the last bit; BLAS
+			// (S * A.t()) adds the terms in another order.
+			// Copied through tmp: moving into out would detach it from R's memory.
+			const mat tmp = Rfast::matrix_multiplication(S, A, false, true, parallel ? cores : 1);
+			out = tmp;
 		}
 	} else {
-		fill_std_normal(out, seed);
+		rangen::fill::rnorm(out, 0.0, 1.0, seed);
 		out.each_col() /= sqrt(sum(square(out), 1));
 	}
 }
@@ -276,7 +232,7 @@ T rvonmises(unsigned int n, T m, double k, const bool rads, const bool parallel,
 		// so the modulo never took effect and angles were left unwrapped.
 		u.for_each([&](double &v) { v -= std::floor(v / pi_2) * pi_2; });
 	} else {
-		fill_uniform(u, 0.0, pi_2, seed);
+		rangen::fill::runif(u, 0.0, pi_2, seed);
 	}
 	if (!rads) {
 		// Radians back to degrees: multiplying by pi/180 converted the wrong way.
