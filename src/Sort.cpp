@@ -177,7 +177,7 @@ static void min_max_neg_pos_helper(vector<int> &x, int &mnn, int &mxn, int &mnp,
       has_neg = true;
       if (v < mnn)
         mnn = v;
-      else if (v > mxn)
+      if (v > mxn) // not else: the first value can be both
         mxn = v;
     }
     else
@@ -185,7 +185,7 @@ static void min_max_neg_pos_helper(vector<int> &x, int &mnn, int &mxn, int &mnp,
       has_pos = true;
       if (v > mxp)
         mxp = v;
-      else if (v < mnp)
+      if (v < mnp)
         mnp = v;
     }
   }
@@ -227,7 +227,7 @@ vector<int> sort_int(vector<int> x)
   {
     for (; a != x.end(); ++a)
     {
-      ++neg[*a - mxn];
+      ++neg[-*a + mxn];
     }
   }
 
