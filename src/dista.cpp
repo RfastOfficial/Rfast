@@ -1699,7 +1699,7 @@ namespace DistaTotal
 #endif
                 for (size_t i = 0; i < xnew.n_cols; ++i)
                 {
-                    mat m = (x.each_col() - xnew.col(i)) % (log_x.each_col() - log_xnew.col(i));
+                    mat m = x.each_col() / xnew.col(i) - (log_x.each_col() - log_xnew.col(i)) - 1;
                     double tmp = sum_with_condition<double, std::isfinite>(m.begin(), m.end());
                     a += tmp;
                 }
@@ -1720,7 +1720,7 @@ namespace DistaTotal
             {
                 for (size_t i = 0; i < xnew.n_cols; ++i)
                 {
-                    mat m = (x.each_col() - xnew.col(i)) % (log_x.each_col() - log_xnew.col(i));
+                    mat m = x.each_col() / xnew.col(i) - (log_x.each_col() - log_xnew.col(i)) - 1;
                     double tmp = sum_with_condition<double, std::isfinite>(m.begin(), m.end());
                     a += tmp;
                 }
