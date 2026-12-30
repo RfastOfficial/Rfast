@@ -12,11 +12,13 @@ using namespace std;
 // Valid for any y in [0, 1]. calcDevRes, used here before, scores every y that
 // is not exactly 1 as if it were 0, so for proportions the criterion dropped
 // after the first step and Newton-Raphson stopped there.
-static double prop_loglik(const colvec &y, const colvec &eta) {
+// p = 1 / (1 + e^-eta) is already at hand, so this needs one log per value and
+// no further exp; each branch takes the log of a value of at least 0.5.
+static double prop_loglik(const colvec &y, const colvec &eta, const colvec &p) {
   double s = 0.0;
   for (uword i = 0; i < y.n_elem; ++i) {
     const double e = eta[i];
-    s += y[i] * e - (e > 0 ? e + log1p(exp(-e)) : log1p(exp(e)));
+    s += e > 0 ? (y[i] - 1) * e + std::log(p[i]) : y[i] * e + std::log(1 - p[i]);
   }
   return s;
 }
@@ -56,7 +58,7 @@ NumericVector prop_regs(NumericMatrix X, NumericVector Y,const double tol,const 
     expyhat=exp(-yhat);
     p = 1 / ( 1 + expyhat );
 
-    d2 = prop_loglik(y,yhat);
+    d2 = prop_loglik(y,yhat,p);
     ij=2;
 
     while(ij++<maxiters && (d2-d1)>tol){
@@ -77,7 +79,7 @@ NumericVector prop_regs(NumericMatrix X, NumericVector Y,const double tol,const 
       expyhat=exp(-yhat);
       p = 1 / ( 1 + expyhat );
 
-      d2 = prop_loglik(y,yhat);
+      d2 = prop_loglik(y,yhat,p);
     }
 
     // Derivatives at the final estimate. They were left over from the previous
@@ -136,7 +138,7 @@ List prop_reg(NumericMatrix X, NumericVector Y,const double tol,const int maxite
   yhat = x*be;
   expyhat=exp(-yhat);
   p = 1 / (1 + expyhat);
-  d2=prop_loglik(y,yhat);
+  d2=prop_loglik(y,yhat,p);
   int i=2;
   for(;d2-d1>tol && i<maxiters;++i){
     d1=d2;
@@ -147,7 +149,7 @@ List prop_reg(NumericMatrix X, NumericVector Y,const double tol,const int maxite
     yhat = x*be;
     expyhat=exp(-yhat);
     p = 1 / (1 + expyhat);
-    d2=prop_loglik(y,yhat);
+    d2=prop_loglik(y,yhat,p);
   }
   der2=cross_x_y<mat,mat,colvec>(x,x.each_col()%(p%(1-p))); // at the final estimate
   List l;
