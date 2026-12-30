@@ -153,29 +153,6 @@ namespace Dist
 		return f;
 	}
 
-	NumericMatrix itakura_saito(NumericMatrix &x)
-	{
-		const size_t ncl = x.ncol(), nrw = x.nrow();
-		NumericMatrix f(ncl, ncl), log_x(nrw, ncl);
-		mat xx(x.begin(), nrw, ncl, false), log_xx(log_x.begin(), nrw, ncl, false);
-		colvec log_xv(nrw);
-		double a = 0;
-		fill_with<std::log, double *, double *>(x.begin(), x.end(), log_xx.begin());
-
-		for (size_t i = 0; i < ncl - 1; ++i)
-		{
-			colvec xv(xx.begin_col(i), nrw, false);
-			colvec log_xv(log_xx.begin_col(i), nrw, false);
-			for (size_t j = i + 1; j < ncl; ++j)
-			{
-				a = sum_with_condition<double, std::isfinite, colvec>(xv / xx.col(j) - (log_xv - log_xx.col(j)) - 1);
-				f(i, j) = a;
-				f(j, i) = a;
-			}
-		}
-		return f;
-	}
-
 	// scale = 0.5 is Jensen-Shannon, scale = 1 is Topsoe.
 	NumericMatrix jensen_shannon(NumericMatrix &x, const double scale)
 	{
@@ -299,10 +276,6 @@ NumericMatrix dist(NumericMatrix x, const string method, const bool sqr, const d
 	else if (method == "topsoe")
 	{
 		return Dist::jensen_shannon(x, 1.0);
-	}
-	else if (method == "itakura_saito")
-	{
-		return Dist::itakura_saito(x);
 	}
 	else if (method == "haversine")
 	{
@@ -555,26 +528,6 @@ namespace DistVector
 		return f;
 	}
 
-	NumericVector itakura_saito(NumericMatrix &x)
-	{
-		const size_t ncl = x.ncol(), nrw = x.nrow();
-		NumericVector f(proper_size(nrw, ncl));
-		mat xx(x.begin(), nrw, ncl, false), log_xx(nrw, ncl, fill::none);
-		colvec log_ff(f.begin(), f.size(), false), ff(f.begin(), f.size(), false);
-		size_t k = 0;
-		fill_with<std::log, double *, double *>(x.begin(), x.end(), log_xx.begin());
-		for (size_t i = 0; i < ncl - 1; ++i)
-		{
-			colvec xv(xx.begin_col(i), nrw, false);
-			colvec log_xv(log_xx.begin_col(i), nrw, false);
-			for (size_t j = i + 1; j < ncl; ++j, ++k)
-			{
-				ff[k] = sum(xv / xx.col(j) - (log_xv - log_xx.col(j)) - 1);
-			}
-		}
-		return f;
-	}
-
 	NumericVector jensen_shannon(NumericMatrix &x, const double scale)
 	{
 		const size_t ncl = x.ncol(), nrw = x.nrow();
@@ -668,10 +621,6 @@ NumericVector dist_vec(NumericMatrix x, const string method, const bool sqr, con
 	else if (method == "topsoe")
 	{
 		return DistVector::jensen_shannon(x, 1.0);
-	}
-	else if (method == "itakura_saito")
-	{
-		return DistVector::itakura_saito(x);
 	}
 	else if (method == "haversine")
 	{
@@ -926,25 +875,6 @@ namespace DistTotal
 		return a;
 	}
 
-	double itakura_saito(NumericMatrix &x)
-	{
-		const size_t ncl = x.ncol(), nrw = x.nrow();
-		mat xx(x.begin(), nrw, ncl, false), log_xx(nrw, ncl, fill::none);
-		colvec log_xv(nrw);
-		double a = 0;
-		fill_with<std::log, double *, double *>(x.begin(), x.end(), log_xx.begin());
-		for (size_t i = 0; i < ncl - 1; ++i)
-		{
-			colvec xv(xx.begin_col(i), nrw, false);
-			colvec log_xv(log_xx.begin_col(i), nrw, false);
-			for (size_t j = i + 1; j < ncl; ++j)
-			{
-				a += sum_with_condition<double, std::isfinite, colvec>(xv / xx.col(j) - (log_xv - log_xx.col(j)) - 1);
-			}
-		}
-		return a;
-	}
-
 	double haversine(NumericMatrix &x)
 	{
 		const size_t nrw = x.nrow(), nrw_1 = nrw - 1;
@@ -1038,10 +968,6 @@ double total_dist(NumericMatrix x, const string method, const bool sqr, const do
 	else if (method == "topsoe")
 	{
 		return DistTotal::jensen_shannon(x, 1.0);
-	}
-	else if (method == "itakura_saito")
-	{
-		return DistTotal::itakura_saito(x);
 	}
 	else if (method == "haversine")
 	{
