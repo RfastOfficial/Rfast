@@ -862,7 +862,7 @@ namespace DistaIndices
 	{
 		for (size_t i = 0; i < disa.n_cols; ++i)
 		{
-			disa.col(i) = get_k_indices(sum(abs(x.each_col() - xnew.col(i)), 0) / colSumMaxs<colvec>(x, xnew.col(i)), k);
+			disa.col(i) = get_k_indices(sum(abs(x.each_col() - xnew.col(i)), 0) / colSumMaxs<colvec>(x, xnew.col(i)).t(), k);
 		}
 	}
 
@@ -870,7 +870,7 @@ namespace DistaIndices
 	{
 		for (size_t i = 0; i < disa.n_cols; ++i)
 		{
-			disa.col(i) = get_k_indices(sum(abs(x.each_col() - xnew.col(i)), 0) / colSumMins<colvec>(x, xnew.col(i)), k);
+			disa.col(i) = get_k_indices(sum(abs(x.each_col() - xnew.col(i)), 0) / colSumMins<colvec>(x, xnew.col(i)).t(), k);
 		}
 	}
 
@@ -913,7 +913,7 @@ namespace DistaIndices
 			for (size_t i = 0; i < disa.n_cols; ++i)
 			{
 				mat log_ma = arma::log(x.each_col() + xnew.col(i)) + log0_5;
-				mat m = xlogx.each_col() + xnewlogxnew.col(i) - log_ma % (x + xnew.col(i));
+				mat m = xlogx.each_col() + xnewlogxnew.col(i) - log_ma % (x.each_col() + xnew.col(i));
 				disa.col(i) = get_k_indices(colsum_with_condition<rowvec, check_if_is_finite>(m), k);
 			}
 		}
@@ -922,7 +922,7 @@ namespace DistaIndices
 			for (size_t i = 0; i < disa.n_cols; ++i)
 			{
 				mat log_ma = arma::log(x.each_col() + xnew.col(i)) + log0_5;
-				mat m = xlogx.each_col() + xnewlogxnew.col(i) - log_ma % (x + xnew.col(i));
+				mat m = xlogx.each_col() + xnewlogxnew.col(i) - log_ma % (x.each_col() + xnew.col(i));
 				disa.col(i) = get_k_indices(colsum_with_condition<rowvec, check_if_is_finite>(m), k);
 			}
 		}
@@ -1327,7 +1327,7 @@ namespace DistaTotal
         {
             for (size_t i = 0; i < xnew.n_cols; ++i)
             {
-                a += accu(1.0 - colSumMins<colvec>(x, xnew.col(i)) / sum(abs(x.each_col() + xnew.col(i)), 0));
+                a += accu(1.0 - colSumMins<colvec>(x, xnew.col(i)).t() / sum(abs(x.each_col() + xnew.col(i)), 0));
             }
         }
         return a;
@@ -1521,7 +1521,7 @@ namespace DistaTotal
                 for (size_t i = 0; i < xnew.n_cols; ++i)
                 {
                     mat m = (x.each_col() - xnew.col(i)) % (log_xx.each_col() - log_xnew.col(i));
-                    double tmp = accu(get_k_values(colsum_with_condition<colvec, std::isfinite>(m), k));
+                    double tmp = accu(get_k_values(colsum_with_condition<colvec, std::isfinite>(m).t(), k));
                     a += tmp;
                 }
             }
@@ -1545,7 +1545,7 @@ namespace DistaTotal
                 for (size_t i = 0; i < xnew.n_cols; ++i)
                 {
                     mat m = (x.each_col() - xnew.col(i)) % (log_xx.each_col() - log_xnew.col(i));
-                    double tmp = accu(get_k_values(colsum_with_condition<colvec, std::isfinite>(m), k));
+                    double tmp = accu(get_k_values(colsum_with_condition<colvec, std::isfinite>(m).t(), k));
                     a += tmp;
                 }
             }
@@ -1688,7 +1688,7 @@ namespace DistaTotal
                 for (size_t i = 0; i < xnew.n_cols; ++i)
                 {
                     mat m = x.each_col() / xnew.col(i) - (log_x.each_col() - log_xnew.col(i)) - 1;
-                    double tmp = accu(get_k_values(colsum_with_condition<colvec, std::isfinite>(m), k));
+                    double tmp = accu(get_k_values(colsum_with_condition<colvec, std::isfinite>(m).t(), k));
                     a += tmp;
                 }
             }
@@ -1712,7 +1712,7 @@ namespace DistaTotal
                 for (size_t i = 0; i < xnew.n_cols; ++i)
                 {
                     mat m = x.each_col() / xnew.col(i) - (log_x.each_col() - log_xnew.col(i)) - 1;
-                    double tmp = accu(get_k_values(colsum_with_condition<colvec, std::isfinite>(m), k));
+                    double tmp = accu(get_k_values(colsum_with_condition<colvec, std::isfinite>(m).t(), k));
                     a += tmp;
                 }
             }
