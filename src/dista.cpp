@@ -938,7 +938,7 @@ namespace DistaIndices
 		fill_with<std::sqrt, double *, double *>(xnew.begin(), xnew.end(), sqrt_xnew.begin());
 		for (size_t i = 0; i < disa.n_cols; ++i)
 		{
-			disa.col(i) = get_k_indices(-log(sum(x.each_col() % xnew.col(i), 0)), k);
+			disa.col(i) = get_k_indices(-log(sum(sqrt_x.each_col() % sqrt_xnew.col(i), 0)), k);
 		}
 	}
 
