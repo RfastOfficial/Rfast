@@ -8,6 +8,8 @@ Dist <- function(x,method = "euclidean", square = FALSE,p=0, result = "matrix" ,
 	if (method == "canberra1" || method == "canberra2") {
         .Deprecated(msg = "Methods \"canberra1\" and \"canberra2\" are deprecated; use method = \"canberra\" instead.")
     }
+	if (method == "itakura_saito")
+		return(dist_itakura_saito(x, result))
 	if(method != "haversine")
   		x <- t(x)
 	if(result == "vector"){
@@ -17,6 +19,16 @@ Dist <- function(x,method = "euclidean", square = FALSE,p=0, result = "matrix" ,
 	}else if(result == "sum"){
   		.Call(Rfast_total_dists,x,method,square,p, parallel, cores)
 	}
+}
+
+## Itakura-Saito is not symmetric: d(x, y) != d(y, x). Dist computes each pair
+## once, so only dista supports it. This keeps old calls working for now.
+dist_itakura_saito <- function(x, result) {
+	.Deprecated(new = "dista", msg = "Method \"itakura_saito\" of Dist() is deprecated, because it is not symmetric; use dista(x, x, \"itakura_saito\") instead.")
+	d <- dista(x, x, "itakura_saito")
+	if (result == "matrix") return(d)
+	d <- d[lower.tri(d)]
+	if (result == "sum") sum(d) else d
 }
 
 #[export]
@@ -51,6 +63,8 @@ total.dist <- function(x,method = "euclidean", square = FALSE,p=0) {
   if (method == "canberra1" || method == "canberra2") {
         .Deprecated(msg = "Methods \"canberra1\" and \"canberra2\" are deprecated; use method = \"canberra\" instead.")
     }
+  if (method == "itakura_saito")
+	return(dist_itakura_saito(x, "sum"))
   if(method != "haversine")
 	x <- t(x)
   .Call(Rfast_total_dists,x,method,square,p,FALSE,0)

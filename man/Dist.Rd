@@ -86,9 +86,11 @@ The "kullback_leibler" refers to the symmetric Kullback-Leibler divergence.
 \item jeffries_matusita : \eqn{ \sum \sqrt( 2 - 2 * \sum \sqrt(P_i * Q_i))}
 \item gower : \eqn{ \sum \frac{1}{d} * \sum | P_i - Q_i |}
 \item kulczynski : \eqn{ \sum \frac{\sum | P_i - Q_i |}{\sum \min(P_i , Q_i)}}
-\item itakura_saito : \eqn{ \sum \frac{P_i}{Q_i}  - log(\frac{P_i}{Q_i}) - 1}
 \item haversine : \eqn{ 2 * R * \arcsin(\sqrt(\sin((lat_2 - lat_1)/2)^2 + \cos(lat_1) * \cos(lat_2) * \sin((lon_2 - lon_1)/2)^2)) }
 }
+
+The method "itakura_saito" is deprecated in Dist, because it is not symmetric. Use 
+\code{\link{dista}} with x given twice instead.
 }
 
 \value{
