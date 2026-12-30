@@ -69,7 +69,7 @@ namespace Dist
 
     inline double sorensen(colvec &x, colvec y)
     {
-        return sum(abs(x - y) / (x + y));
+        return sum(abs(x - y)) / sum(x + y);
     }
 
     inline double max(colvec &x, colvec y)

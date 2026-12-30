@@ -129,14 +129,14 @@ namespace Dista
 		{
 			for (size_t i = 0; i < disa.n_cols; ++i)
 			{
-				disa.col(i) = get_k_values(sum(abs(x.each_col() - xnew.col(i)) / (x.each_col() + xnew.col(i)), 0), k);
+				disa.col(i) = get_k_values(sum(abs(x.each_col() - xnew.col(i)), 0) / sum(x.each_col() + xnew.col(i), 0), k);
 			}
 		}
 		else
 		{
 			for (size_t i = 0; i < disa.n_cols; ++i)
 			{
-				disa.col(i) = sum(abs(x.each_col() - xnew.col(i)) / (x.each_col() + xnew.col(i)), 0).t();
+				disa.col(i) = (sum(abs(x.each_col() - xnew.col(i)), 0) / sum(x.each_col() + xnew.col(i), 0)).t();
 			}
 		}
 	}
@@ -783,7 +783,7 @@ namespace DistaIndices
 	{
 		for (size_t i = 0; i < disa.n_cols; ++i)
 		{
-			disa.col(i) = get_k_indices(sum(abs(x.each_col() - xnew.col(i)) / (x.each_col() + xnew.col(i)), 0), k);
+			disa.col(i) = get_k_indices(sum(abs(x.each_col() - xnew.col(i)), 0) / sum(x.each_col() + xnew.col(i), 0), k);
 		}
 	}
 
@@ -1216,14 +1216,14 @@ namespace DistaTotal
         {
             for (size_t i = 0; i < xnew.n_cols; ++i)
             {
-                a += accu(get_k_values(sum(abs(x.each_col() - xnew.col(i)) / (x.each_col() + xnew.col(i)), 0), k));
+                a += accu(get_k_values(sum(abs(x.each_col() - xnew.col(i)), 0) / sum(x.each_col() + xnew.col(i), 0), k));
             }
         }
         else
         {
             for (size_t i = 0; i < xnew.n_cols; ++i)
             {
-                a += accu(abs(x.each_col() - xnew.col(i)) / (x.each_col() + xnew.col(i)));
+                a += accu(sum(abs(x.each_col() - xnew.col(i)), 0) / sum(x.each_col() + xnew.col(i), 0));
             }
         }
         return a;
