@@ -176,7 +176,8 @@ namespace Dist
 		return f;
 	}
 
-	NumericMatrix jensen_shannon(NumericMatrix &x)
+	// scale = 0.5 is Jensen-Shannon, scale = 1 is Topsoe.
+	NumericMatrix jensen_shannon(NumericMatrix &x, const double scale)
 	{
 		const size_t ncl = x.ncol(), nrw = x.nrow();
 		NumericMatrix f(ncl, ncl);
@@ -191,7 +192,7 @@ namespace Dist
 			colvec xlogx_xv(xlogx.begin_col(i), nrw, false);
 			for (size_t j = i + 1; j < ncl; ++j)
 			{
-				a = sum_with_condition<double, check_if_is_finite, colvec>(xlogx_xv + xlogx.col(j) - (arma::log(xv + xx.col(j)) + log0_5) % (xv + xx.col(j)));
+				a = scale * sum_with_condition<double, check_if_is_finite, colvec>(xlogx_xv + xlogx.col(j) - (arma::log(xv + xx.col(j)) + log0_5) % (xv + xx.col(j)));
 				f(i, j) = a;
 				f(j, i) = a;
 			}
@@ -293,7 +294,11 @@ NumericMatrix dist(NumericMatrix x, const string method, const bool sqr, const d
 	}
 	else if (method == "jensen_shannon")
 	{
-		return Dist::jensen_shannon(x);
+		return Dist::jensen_shannon(x, 0.5);
+	}
+	else if (method == "topsoe")
+	{
+		return Dist::jensen_shannon(x, 1.0);
 	}
 	else if (method == "itakura_saito")
 	{
@@ -570,7 +575,7 @@ namespace DistVector
 		return f;
 	}
 
-	NumericVector jensen_shannon(NumericMatrix &x)
+	NumericVector jensen_shannon(NumericMatrix &x, const double scale)
 	{
 		const size_t ncl = x.ncol(), nrw = x.nrow();
 		NumericVector f(proper_size(nrw, ncl));
@@ -584,7 +589,7 @@ namespace DistVector
 			colvec xlogx_xv(xlogx.begin_col(i), nrw, false);
 			for (size_t j = i + 1; j < ncl; ++j, ++k)
 			{
-				ff[k] = sum_with_condition<double, check_if_is_finite, colvec>(xlogx_xv + xlogx.col(j) - (arma::log(xv + xx.col(j)) + log0_5) % (xv + xx.col(j)));
+				ff[k] = scale * sum_with_condition<double, check_if_is_finite, colvec>(xlogx_xv + xlogx.col(j) - (arma::log(xv + xx.col(j)) + log0_5) % (xv + xx.col(j)));
 			}
 		}
 		return f;
@@ -658,7 +663,11 @@ NumericVector dist_vec(NumericMatrix x, const string method, const bool sqr, con
 	}
 	else if (method == "jensen_shannon")
 	{
-		return DistVector::jensen_shannon(x);
+		return DistVector::jensen_shannon(x, 0.5);
+	}
+	else if (method == "topsoe")
+	{
+		return DistVector::jensen_shannon(x, 1.0);
 	}
 	else if (method == "itakura_saito")
 	{
@@ -951,7 +960,7 @@ namespace DistTotal
 		return a;
 	}
 
-	double jensen_shannon(NumericMatrix &x)
+	double jensen_shannon(NumericMatrix &x, const double scale)
 	{
 		const size_t ncl = x.ncol(), nrw = x.nrow();
 		NumericMatrix f(ncl, ncl);
@@ -971,7 +980,7 @@ namespace DistTotal
 				a += sum_with_condition<double, check_if_is_finite, colvec>(xlogx_xv + xlogx.col(j) - (arma::log(xv + xx.col(j)) + log0_5) % (xv + xx.col(j)));
 			}
 		}
-		return a;
+		return a * scale;
 	}
 
 	double cosine(NumericMatrix &x)
@@ -1024,7 +1033,11 @@ double total_dist(NumericMatrix x, const string method, const bool sqr, const do
 	}
 	else if (method == "jensen_shannon")
 	{
-		return DistTotal::jensen_shannon(x);
+		return DistTotal::jensen_shannon(x, 0.5);
+	}
+	else if (method == "topsoe")
+	{
+		return DistTotal::jensen_shannon(x, 1.0);
 	}
 	else if (method == "itakura_saito")
 	{

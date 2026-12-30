@@ -73,7 +73,8 @@ The "kullback_leibler" refers to the symmetric Kullback-Leibler divergence.
 \item bhattacharyya : \eqn{ - ln (\sum \sqrt(P_i * Q_i))}
 \item hellinger : \eqn{ 2 * \sqrt( 1 - \sum \sqrt(P_i * Q_i))}
 \item kullback_leibler : \eqn{ \sum P_i * log(\frac{P_i}{Q_i})}
-\item jensen_shannon : \eqn{ 0.5 * ( \sum P_i * log(2 * \frac{P_i}{Q_i + Q_i}) + \sum Q_i * log(2 * \frac{Q_i}{P_i + Q_i}))}
+\item jensen_shannon : \eqn{ 0.5 * ( \sum P_i * log(2 * \frac{P_i}{P_i + Q_i}) + \sum Q_i * log(2 * \frac{Q_i}{P_i + Q_i}))}
+\item topsoe : \eqn{ \sum P_i * log(2 * \frac{P_i}{P_i + Q_i}) + \sum Q_i * log(2 * \frac{Q_i}{P_i + Q_i})}
 \item canberra : \eqn{ \sum \frac{| P_i - Q_i |}{P_i + Q_i}}
 \item chi_square \eqn{X}^2 : \eqn{ \sum (\frac{(P_i - Q_i )^2}{P_i + Q_i})}
 \item soergel : \eqn{ \frac{\sum | P_i - Q_i |}{\sum \max(P_i , Q_i)}}
