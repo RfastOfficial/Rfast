@@ -81,7 +81,7 @@ The "kullback_leibler" refers to the symmetric Kullback-Leibler divergence.
 \item cosine : \eqn{ \sum \frac{\sum (P_i * Q_i)}{\sqrt(\sum P_i^2) * \sqrt(\sum Q_i^2)}}
 \item wave_hedges : \eqn{ \sum \frac{\sum | P_i - Q_i |}{\max(P_i , Q_i)}}
 \item motyka : \eqn{ \sum \frac{\min(P_i, Q_i)}{(P_i + Q_i)}}
-\item harmonic_mean : \eqn{ 2 * \frac{\sum P_i * Q_i}{P_i + Q_i}}
+\item harmonic_mean : \eqn{ 2 * \sum \frac{P_i * Q_i}{P_i + Q_i}}
 \item jeffries_matusita : \eqn{ \sum \sqrt( 2 - 2 * \sum \sqrt(P_i * Q_i))}
 \item gower : \eqn{ \sum \frac{1}{d} * \sum | P_i - Q_i |}
 \item kulczynski : \eqn{ \sum \frac{\sum | P_i - Q_i |}{\sum \min(P_i , Q_i)}}
