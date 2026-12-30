@@ -9,7 +9,6 @@
 #include "Rfast/parallel.h"
 
 using namespace Rcpp;
-using std::remove_if;
 using std::string;
 using std::vector;
 using std::greater;
@@ -37,21 +36,27 @@ static SEXP Sort_simple(SEXP x, const bool descend, const bool parallel = false)
   return f;
 }
 
+static bool not_na(const double v) { return !ISNAN(v); }
+
+// Moves NA/NaN to the end, sorts the rest and returns how many they are.
+static int sort_not_na(NumericVector &f, const bool descend, const bool parallel)
+{
+  const int n = std::stable_partition(f.begin(), f.end(), not_na) - f.begin();
+  descend ? Rfast::sort(f.begin(), f.begin() + n, std::greater<double>(), parallel) : Rfast::sort(f.begin(), f.begin() + n, parallel);
+  return n;
+}
+
 static NumericVector Sort_na_rm(SEXP x, const bool descend, const bool parallel = false)
-{ // na.rm=NA
+{ // na.last=NA
   NumericVector f(Rf_duplicate(x));
-  const int n = remove_if(f.begin(), f.begin() + f.size(), R_IsNA) - f.begin();
-  Rfast::sort(f.begin(), f.begin() + n, parallel);
-  return f[Range(0, n - 1)];
+  const int n = sort_not_na(f, descend, parallel);
+  return NumericVector(f.begin(), f.begin() + n);
 }
 
 static NumericVector Sort_na_last(SEXP x, const bool descend, const bool parallel = false)
-{ // na.rm=T
+{ // na.last=TRUE
   NumericVector f(Rf_duplicate(x));
-  const int n = remove_if(f.begin(), f.begin() + f.size(), R_IsNA) - f.begin();
-  Rfast::sort(f.begin(), f.begin() + n, parallel);
-  for (NumericVector::iterator it = f.begin() + n; it != f.end(); ++it)
-    *it = NA_REAL;
+  sort_not_na(f, descend, parallel);
   return f;
 }
 
@@ -84,11 +89,9 @@ RcppExport SEXP Rfast_Sort(SEXP x, SEXP descendSEXP, SEXP na, SEXP parallelSEXP)
 
 //[[Rcpp::export]]
 vector<double> Sort_na_first(vector<double> f, const bool descend, const bool parallel = false)
-{ // na.rm=F
-  const int n = remove_if(f.rbegin(), f.rend(), R_IsNA) - f.rbegin();
-  descend ? Rfast::sort(f.end() - n, f.end(), std::greater<double>(), parallel) : Rfast::sort(f.end() - n, f.end(), parallel);
-  for (vector<double>::iterator ff = f.begin(); ff != f.begin() + n; ++ff)
-    *ff = NA_REAL;
+{ // na.last=FALSE
+  vector<double>::iterator first = std::stable_partition(f.begin(), f.end(), [](const double v) { return !not_na(v); });
+  descend ? Rfast::sort(first, f.end(), std::greater<double>(), parallel) : Rfast::sort(first, f.end(), parallel);
   return f;
 }
 
