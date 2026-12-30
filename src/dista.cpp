@@ -444,7 +444,8 @@ namespace Dista
 		}
 	}
 
-	void jensen_shannon(mat &xnew, mat &x, mat &disa, const unsigned int k, const bool parallel, const unsigned int cores)
+	// scale = 0.5 is Jensen-Shannon, scale = 1 is Topsoe.
+	void jensen_shannon(mat &xnew, mat &x, mat &disa, const double scale, const unsigned int k, const bool parallel, const unsigned int cores)
 	{
 		mat xlogx = x % arma::log(x), xnewlogxnew = xnew % arma::log(xnew);
 		const double log0_5 = std::log(0.5);
@@ -460,7 +461,7 @@ namespace Dista
 				{
 					mat v = x.each_col() + xnew.col(i);
 					mat m = xlogx.each_col() + xnewlogxnew.col(i) - (arma::log(v) + log0_5) % (v);
-					disa.col(i) = get_k_values(colsum_with_condition<rowvec, check_if_is_finite>(m), k);
+					disa.col(i) = get_k_values(colsum_with_condition<rowvec, check_if_is_finite>(m), k) * scale;
 				}
 			}
 			else
@@ -472,7 +473,7 @@ namespace Dista
 				{
 					mat v = x.each_col() + xnew.col(i);
 					mat m = xlogx.each_col() + xnewlogxnew.col(i) - (arma::log(v) + log0_5) % (v);
-					disa.col(i) = colsum_with_condition<colvec, check_if_is_finite>(m);
+					disa.col(i) = colsum_with_condition<colvec, check_if_is_finite>(m) * scale;
 				}
 			}
 		}
@@ -484,7 +485,7 @@ namespace Dista
 				{
 					mat v = x.each_col() + xnew.col(i);
 					mat m = xlogx.each_col() + xnewlogxnew.col(i) - (arma::log(v) + log0_5) % (v);
-					disa.col(i) = get_k_values(colsum_with_condition<rowvec, check_if_is_finite>(m), k);
+					disa.col(i) = get_k_values(colsum_with_condition<rowvec, check_if_is_finite>(m), k) * scale;
 				}
 			}
 			else
@@ -493,7 +494,7 @@ namespace Dista
 				{
 					mat v = x.each_col() + xnew.col(i);
 					mat m = xlogx.each_col() + xnewlogxnew.col(i) - (arma::log(v) + log0_5) % (v);
-					disa.col(i) = colsum_with_condition<colvec, check_if_is_finite>(m);
+					disa.col(i) = colsum_with_condition<colvec, check_if_is_finite>(m) * scale;
 				}
 			}
 		}
@@ -672,7 +673,11 @@ mat dista(mat xnew, mat x, const string method, const bool sqr, const double p, 
     }
     else if (method == "jensen_shannon")
     {
-        Dista::jensen_shannon(xnew, x, disa, k, parallel, cores);
+        Dista::jensen_shannon(xnew, x, disa, 0.5, k, parallel, cores);
+    }
+    else if (method == "topsoe")
+    {
+        Dista::jensen_shannon(xnew, x, disa, 1.0, k, parallel, cores);
     }
     else if (method == "itakura_saito")
     {
@@ -1061,6 +1066,11 @@ IntegerMatrix dista_index(NumericMatrix Xnew, NumericMatrix X, const string meth
 	}
 	else if (method == "jensen_shannon")
 	{
+		DistaIndices::jensen_shannon(xnew, x, disa, k, parallel, cores);
+	}
+	else if (method == "topsoe")
+	{
+		// twice Jensen-Shannon, so the neighbours are the same
 		DistaIndices::jensen_shannon(xnew, x, disa, k, parallel, cores);
 	}
 	else if (method == "itakura_saito")
@@ -1565,7 +1575,7 @@ namespace DistaTotal
         return a;
     }
 
-    double jensen_shannon(mat &xnew, mat &x, const unsigned int k, const bool parallel, const unsigned int cores)
+    double jensen_shannon(mat &xnew, mat &x, const double scale, const unsigned int k, const bool parallel, const unsigned int cores)
     {
         mat xlogx = x % arma::log(x), xnewlogxnew = xnew % arma::log(xnew);
         const double log0_5 = std::log(0.5);
@@ -1623,7 +1633,7 @@ namespace DistaTotal
                 }
             }
         }
-        return a;
+        return a * scale;
     }
 
     double bhattacharyya(mat &xnew, mat &x, const unsigned int k)
@@ -1814,7 +1824,11 @@ double total_dista(NumericMatrix Xnew, NumericMatrix X, const string method = ""
     }
     else if (method == "jensen_shannon")
     {
-        return DistaTotal::jensen_shannon(xnew, x, k, parallel, cores);
+        return DistaTotal::jensen_shannon(xnew, x, 0.5, k, parallel, cores);
+    }
+    else if (method == "topsoe")
+    {
+        return DistaTotal::jensen_shannon(xnew, x, 1.0, k, parallel, cores);
     }
     else if (method == "itakura_saito")
     {
