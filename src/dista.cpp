@@ -264,14 +264,14 @@ namespace Dista
 			{
 				for (size_t i = 0; i < disa.n_cols; ++i)
 				{
-					disa.col(i) = get_k_values(sum(square(x.each_col() - xnew.col(i)), 0), k) * 0.5;
+					disa.col(i) = get_k_values(sum(square(sqrt_x.each_col() - sqrt_xnew.col(i)), 0), k) * 0.5;
 				}
 			}
 			else
 			{
 				for (size_t i = 0; i < disa.n_cols; ++i)
 				{
-					disa.col(i) = sum(square(x.each_col() - xnew.col(i)), 0).t() * 0.5;
+					disa.col(i) = sum(square(sqrt_x.each_col() - sqrt_xnew.col(i)), 0).t() * 0.5;
 				}
 			}
 		}
@@ -282,14 +282,14 @@ namespace Dista
 			{
 				for (size_t i = 0; i < disa.n_cols; ++i)
 				{
-					disa.col(i) = get_k_values(foreach<std::sqrt, rowvec>(sum(square(x.each_col() - xnew.col(i)), 0)), k) * p;
+					disa.col(i) = get_k_values(foreach<std::sqrt, rowvec>(sum(square(sqrt_x.each_col() - sqrt_xnew.col(i)), 0)), k) * p;
 				}
 			}
 			else
 			{
 				for (size_t i = 0; i < disa.n_cols; ++i)
 				{
-					disa.col(i) = foreach<std::sqrt, rowvec>(sum(square(x.each_col() - xnew.col(i)), 0)).t() * p;
+					disa.col(i) = foreach<std::sqrt, rowvec>(sum(square(sqrt_x.each_col() - sqrt_xnew.col(i)), 0)).t() * p;
 				}
 			}
 		}
@@ -797,11 +797,14 @@ namespace DistaIndices
 
 	void hellinger(mat &xnew, mat &x, Mat<int> &disa, const bool sqr, const unsigned int k)
 	{
+		mat sqrt_x(x.n_rows, x.n_cols, fill::none), sqrt_xnew(xnew.n_rows, xnew.n_cols, fill::none);
+		fill_with<std::sqrt, double *, double *>(x.begin(), x.end(), sqrt_x.begin());
+		fill_with<std::sqrt, double *, double *>(xnew.begin(), xnew.end(), sqrt_xnew.begin());
 		if (sqr)
 		{
 			for (size_t i = 0; i < disa.n_cols; ++i)
 			{
-				disa.col(i) = get_k_indices(sum(square(x.each_col() - xnew.col(i)), 0) * 0.5, k);
+				disa.col(i) = get_k_indices(sum(square(sqrt_x.each_col() - sqrt_xnew.col(i)), 0) * 0.5, k);
 			}
 		}
 		else
@@ -809,7 +812,7 @@ namespace DistaIndices
 			const double p = 1.0 / std::sqrt(2.0);
 			for (size_t i = 0; i < disa.n_cols; ++i)
 			{
-				disa.col(i) = get_k_indices(foreach<std::sqrt, rowvec>(sum(square(x.each_col() - xnew.col(i)), 0)) * p, k);
+				disa.col(i) = get_k_indices(foreach<std::sqrt, rowvec>(sum(square(sqrt_x.each_col() - sqrt_xnew.col(i)), 0)) * p, k);
 			}
 		}
 	}

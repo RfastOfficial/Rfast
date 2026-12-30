@@ -16,6 +16,13 @@ using namespace Rcpp;
 using namespace arma;
 using std::string;
 
+static NumericMatrix sqrt_matrix(NumericMatrix &x)
+{
+	NumericMatrix y(x.nrow(), x.ncol());
+	fill_with<std::sqrt, double *, double *>(x.begin(), x.end(), y.begin());
+	return y;
+}
+
 namespace Dist
 {
 	template <class Function>
@@ -353,7 +360,8 @@ NumericMatrix dist(NumericMatrix x, const string method, const bool sqr, const d
 	}
 	else if (method == "hellinger")
 	{
-		return sqr ? Dist::dist_h(x, 0.5, Rfast::Dist::hellinger<true>, parallel, cores) : Dist::dist_h(x, 1.0 / std::sqrt(2.0), Rfast::Dist::hellinger<false>, parallel, cores);
+		NumericMatrix sqrt_x = sqrt_matrix(x);
+		return sqr ? Dist::dist_h(sqrt_x, 0.5, Rfast::Dist::hellinger<true>, parallel, cores) : Dist::dist_h(sqrt_x, 1.0 / std::sqrt(2.0), Rfast::Dist::hellinger<false>, parallel, cores);
 	}
 	else if (method == "gower")
 	{
@@ -706,7 +714,8 @@ NumericVector dist_vec(NumericMatrix x, const string method, const bool sqr, con
 	}
 	else if (method == "hellinger")
 	{
-		return sqr ? DistVector::dist_h(x, 0.5, Rfast::Dist::hellinger<true>, parallel, cores) : DistVector::dist_h(x, 1.0 / std::sqrt(2.0), Rfast::Dist::hellinger<false>, parallel, cores);
+		NumericMatrix sqrt_x = sqrt_matrix(x);
+		return sqr ? DistVector::dist_h(sqrt_x, 0.5, Rfast::Dist::hellinger<true>, parallel, cores) : DistVector::dist_h(sqrt_x, 1.0 / std::sqrt(2.0), Rfast::Dist::hellinger<false>, parallel, cores);
 	}
 	else if (method == "gower")
 	{
@@ -1054,7 +1063,8 @@ double total_dist(NumericMatrix x, const string method, const bool sqr, const do
 	}
 	else if (method == "hellinger")
 	{
-		return sqr ? DistTotal::dist_h(x, 0.5, Rfast::Dist::hellinger<true>, parallel, cores) : DistTotal::dist_h(x, 1.0 / std::sqrt(2.0), Rfast::Dist::hellinger<false>, parallel, cores);
+		NumericMatrix sqrt_x = sqrt_matrix(x);
+		return sqr ? DistTotal::dist_h(sqrt_x, 0.5, Rfast::Dist::hellinger<true>, parallel, cores) : DistTotal::dist_h(sqrt_x, 1.0 / std::sqrt(2.0), Rfast::Dist::hellinger<false>, parallel, cores);
 	}
 	else if (method == "gower")
 	{

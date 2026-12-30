@@ -71,7 +71,7 @@ The "kullback_leibler" refers to the symmetric Kullback-Leibler divergence.
 \item maximum : \eqn{ \sum \max | P_i - Q_i |}
 \item minkowski : \eqn{ ( \sum | P_i - Q_i |^p)^{\frac{1}{p}}}
 \item bhattacharyya : \eqn{ - ln (\sum \sqrt(P_i * Q_i))}
-\item hellinger : \eqn{ 2 * \sqrt( 1 - \sum \sqrt(P_i * Q_i))}
+\item hellinger : \eqn{ \frac{1}{\sqrt{2}} * \sqrt{ \sum (\sqrt{P_i} - \sqrt{Q_i})^2 }}
 \item kullback_leibler : \eqn{ \sum P_i * log(\frac{P_i}{Q_i})}
 \item jensen_shannon : \eqn{ 0.5 * ( \sum P_i * log(2 * \frac{P_i}{Q_i + Q_i}) + \sum Q_i * log(2 * \frac{Q_i}{P_i + Q_i}))}
 \item canberra : \eqn{ \sum \frac{| P_i - Q_i |}{P_i + Q_i}}
