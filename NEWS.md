@@ -7,6 +7,9 @@
 >
 >  |	    Function	    |           What's new!             |
 >  | -------------------  | ------------------------------- |
+>  |  Dist | The results of "hellinger", "harmonic_mean" and "sorensen" change: the formulas were wrong. "cosine" as a matrix or a sum now returns the cosine, like the vector. |
+>  |  dista | The results of "hellinger", "harmonic_mean" and "sorensen" change: the formulas were wrong. |
+>  |  dista | Correct neighbours for "bhattacharyya" with index = TRUE and correct sum for "itakura_saito". |
 >
 
 
