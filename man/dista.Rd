@@ -71,7 +71,7 @@ distance matrix of xnew and x. The latter does extra calculations, which can be 
 \item maximum : \eqn{ \sum \max | P_i - Q_i |}
 \item minkowski : \eqn{ \sum ( \sum | P_i - Q_i |^p)^\frac{1}{p}}
 \item bhattacharyya : \eqn{ \sum - ln \sum \sqrt(P_i * Q_i)}
-\item hellinger : \eqn{ \sum 2 * \sqrt( 1 - \sum \sqrt(P_i * Q_i))}
+\item hellinger : \eqn{ \frac{1}{\sqrt{2}} * \sqrt{ \sum (\sqrt{P_i} - \sqrt{Q_i})^2 }}
 \item kullback_leibler : \eqn{ \sum \sum P_i * log(\frac{P_i}{Q_i})}
 \item jensen_shannon : \eqn{ \sum 0.5 * ( \sum P_i * log(2 * \frac{P_i}{Q_i} + Q_i) + \sum Q_i * log(2 * \frac{Q_i}{P_i} + Q_i))}
 \item canberra : \eqn{ \sum \sum \frac{| P_i - Q_i |}{P_i + Q_i}}

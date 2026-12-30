@@ -94,13 +94,15 @@ namespace Dist
         return pow(sum_with<std::pow, colvec>(abs(x - y), p), 1.0 / p);
     }
     
+    // x and y hold the square roots of the data (see sqrt_matrix in dists.cpp),
+    // so that they are computed once per value and not once per pair.
     template<bool sqr>
     inline double hellinger(colvec &x, colvec y,const double p)
     {
         if constexpr(sqr){
-            return std::sqrt(sum(square(x - y)))*p;
-        }else{
             return sum(square(y - x))*p;
+        }else{
+            return std::sqrt(sum(square(x - y)))*p;
         }
     }
 
