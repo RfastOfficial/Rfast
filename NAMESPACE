@@ -1,3 +1,3 @@
 useDynLib(distaTest, .registration = TRUE)
 importFrom(Rcpp, evalCpp)
-export(dista_new, compare)
+export(dista)

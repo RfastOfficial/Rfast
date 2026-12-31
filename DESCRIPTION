@@ -6,8 +6,7 @@ Authors@R: person("Manos", "Papadakis", email = "papadakm95@gmail.com", role = c
 Description: A prototype of the function dista of the package Rfast with a single
     parallel loop for all methods, to compare its speed with Rfast.
 License: GPL (>= 2)
-Imports: Rcpp, parallel, stats, utils
+Imports: Rcpp
 LinkingTo: Rcpp
-Suggests: Rfast
 SystemRequirements: C++17
 Encoding: UTF-8
