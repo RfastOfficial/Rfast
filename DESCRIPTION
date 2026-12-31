@@ -1,0 +1,13 @@
+Package: distaTest
+Type: Package
+Title: Test of a Faster 'dista' for Rfast
+Version: 0.1.0
+Authors@R: person("Manos", "Papadakis", email = "papadakm95@gmail.com", role = c("aut", "cre"))
+Description: A prototype of the function dista of the package Rfast with a single
+    parallel loop for all methods, to compare its speed with Rfast.
+License: GPL (>= 2)
+Imports: Rcpp, parallel, stats, utils
+LinkingTo: Rcpp
+Suggests: Rfast
+SystemRequirements: C++17
+Encoding: UTF-8
