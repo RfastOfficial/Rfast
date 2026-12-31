@@ -7,8 +7,9 @@
 >
 >  |	    Function	    |           What's new!             |
 >  | -------------------  | ------------------------------- |
->  |  Dist | The results of "hellinger", "harmonic_mean" and "sorensen" change: the formulas were wrong. "cosine" as a matrix or a sum now returns the cosine, like the vector. |
+>  |  Dist | The results of "hellinger", "harmonic_mean" and "sorensen" change: the formulas were wrong. |
 >  |  dista | The results of "hellinger", "harmonic_mean" and "sorensen" change: the formulas were wrong. |
+>  |  Dist, dista | "cosine" is now the distance 1 - cos everywhere. dista with k returned the least similar rows. |
 >  |  Dist, dista | "jensen_shannon" now includes the factor 0.5, so the results are half of what they were. |
 >  |  Dist, dista | New method "topsoe". |
 >  |  Dist | Method "itakura_saito" is deprecated, because it is not symmetric. Use dista. |
