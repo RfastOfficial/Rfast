@@ -10,6 +10,8 @@ Dist <- function(x,method = "euclidean", square = FALSE,p=0, result = "matrix" ,
     }
 	if (method == "itakura_saito")
 		return(dist_itakura_saito(x, result))
+	if (method == "harmonic_mean")
+		return(dist_harmonic_mean(x, result))
 	if(method != "haversine")
   		x <- t(x)
 	if(result == "vector"){
@@ -29,6 +31,17 @@ dist_itakura_saito <- function(x, result) {
 	if (result == "matrix") return(d)
 	d <- d[lower.tri(d)]
 	if (result == "sum") sum(d) else d
+}
+
+## The harmonic mean is a similarity, not a distance: equal rows have the
+## largest value. It belongs in coeff. Old calls get the same results as before,
+## with 0 in the diagonal.
+dist_harmonic_mean <- function(x, result) {
+	.Deprecated(new = "coeff", msg = "Method \"harmonic_mean\" of Dist() is deprecated, because it is a similarity and not a distance; use coeff(x, \"harmonic_mean\") instead.")
+	d <- coeff(x, "harmonic_mean", vector = result != "matrix")
+	if (result == "sum") return(sum(d))
+	if (result == "matrix") diag(d) <- 0
+	d
 }
 
 #[export]
@@ -65,6 +78,8 @@ total.dist <- function(x,method = "euclidean", square = FALSE,p=0) {
     }
   if (method == "itakura_saito")
 	return(dist_itakura_saito(x, "sum"))
+  if (method == "harmonic_mean")
+	return(dist_harmonic_mean(x, "sum"))
   if(method != "haversine")
 	x <- t(x)
   .Call(Rfast_total_dists,x,method,square,p,FALSE,0)

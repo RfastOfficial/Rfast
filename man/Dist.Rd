@@ -50,7 +50,7 @@ One of the:
 For methods \bold{euclidean}, \bold{manhattan}, \bold{canberra}, 
 \bold{minkowski}, \bold{chi_square}, \bold{soergel}, 
 \bold{kulczynski}, \bold{wave_hedges}, \bold{motyka}, 
-\bold{harmonic_mean}, \bold{total_variation}, \bold{sorensen}, 
+\bold{total_variation}, \bold{sorensen}, 
 \bold{maximum}, \bold{minimum}, \bold{hellinger}, \bold{gower}, you can run the 
 algorithm in parallel. 
 }
@@ -82,12 +82,14 @@ The "kullback_leibler" refers to the symmetric Kullback-Leibler divergence.
 \item cosine : \eqn{ 1 - \frac{\sum P_i * Q_i}{\sqrt{\sum P_i^2} * \sqrt{\sum Q_i^2}}}
 \item wave_hedges : \eqn{ \sum \frac{\sum | P_i - Q_i |}{\max(P_i , Q_i)}}
 \item motyka : \eqn{ \sum \frac{\min(P_i, Q_i)}{(P_i + Q_i)}}
-\item harmonic_mean : \eqn{ 2 * \sum \frac{P_i * Q_i}{P_i + Q_i}}
 \item jeffries_matusita : \eqn{ \sum \sqrt( 2 - 2 * \sum \sqrt(P_i * Q_i))}
 \item gower : \eqn{ \sum \frac{1}{d} * \sum | P_i - Q_i |}
 \item kulczynski : \eqn{ \sum \frac{\sum | P_i - Q_i |}{\sum \min(P_i , Q_i)}}
 \item haversine : \eqn{ 2 * R * \arcsin(\sqrt(\sin((lat_2 - lat_1)/2)^2 + \cos(lat_1) * \cos(lat_2) * \sin((lon_2 - lon_1)/2)^2)) }
 }
+
+The method "harmonic_mean" is deprecated in Dist, because it is a similarity and not a distance. Use 
+\code{\link{coeff}} instead.
 
 The method "itakura_saito" is deprecated in Dist, because it is not symmetric. Use 
 \code{\link{dista}} with x given twice instead.
@@ -109,7 +111,7 @@ R implementation and documentation: Manos Papadakis <papadakm95@gmail.com>.
 
 
 \seealso{
-\code{\link{dista}, \link{colMedians}
+\code{\link{dista}, \link{coeff}, \link{colMedians}
 }
 }
 
