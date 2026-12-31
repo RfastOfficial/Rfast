@@ -8,6 +8,8 @@
 #include <Rcpp.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <numeric>
 #include <string>
 #include <vector>
@@ -41,6 +43,28 @@ static vector<double> map(const double *x, size_t size, F f, int cores)
     for (long long i = 0; i < (long long)size; ++i)
         y[i] = f(x[i]);
     return y;
+}
+
+// Natural logarithm of a positive number, with the polynomial of fdlibm. It has no
+// branches and no function call, so the compiler can compute several values at
+// once; std::log cannot be vectorised and is slow on Windows. The error is below
+// 1 unit in the last place. Not valid for 0, negative, subnormal, Inf and NaN.
+static inline double fast_log(const double x)
+{
+    uint64_t u;
+    std::memcpy(&u, &x, 8);
+    // x = 2^k * m with m in [sqrt(1/2), sqrt(2))
+    const uint64_t e = (u - 0x3fe6a09e667f3bcdULL + 0x3ff0000000000000ULL) >> 52;
+    const uint64_t um = u - ((e - 1023ULL) << 52), ue = e | 0x4330000000000000ULL;
+    double m, k;
+    std::memcpy(&m, &um, 8);
+    std::memcpy(&k, &ue, 8);
+    k = k - 4503599627370496.0 - 1023.0; // e as double
+    const double f = m - 1.0, q = f / (2.0 + f), z = q * q, w = z * z;
+    const double r = w * (3.999999999940941908e-01 + w * (2.222219843214978396e-01 + w * 1.531383769920937332e-01)) +
+                     z * (6.666666666666735130e-01 + w * (2.857142874366239149e-01 + w * (1.818357216161805012e-01 + w * 1.479819860511658591e-01)));
+    const double h = 0.5 * f * f;
+    return k * 6.93147180369123816490e-01 - ((h - (q * (h + r) + k * 1.90821492927058770002e-10)) - f);
 }
 
 // ------------------------------------------------------------------ methods
@@ -141,12 +165,12 @@ struct JensenShannon
         const double *la = lx.data() + (size_t)j * D.d, *lb = lnew.data() + (size_t)i * D.d;
         const int d = D.d;
         double s = 0;
+        SIMD_SUM()
         for (int l = 0; l < d; ++l)
         {
             const double v = a[l] + b[l];
-            const double t = la[l] + lb[l] - v * std::log(0.5 * v);
-            if (t > 0)
-                s += t;
+            const double t = la[l] + lb[l] - v * fast_log(0.5 * v);
+            s += t > 0 ? t : 0.0; // false for NaN
         }
         return 0.5 * s;
     }
