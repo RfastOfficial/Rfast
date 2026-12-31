@@ -169,14 +169,14 @@ namespace Dista
 
 			for (size_t i = 0; i < disa.n_cols; ++i)
 			{
-				disa.col(i) = get_k_values(sum(x.each_col() % xnew.col(i), 0) / (norm_x * norm_xnew[i]), k);
+				disa.col(i) = get_k_values(1 - sum(x.each_col() % xnew.col(i), 0) / (norm_x * norm_xnew[i]), k);
 			}
 		}
 		else
 		{
 			for (size_t i = 0; i < disa.n_cols; ++i)
 			{
-				disa.col(i) = (sum(x.each_col() % xnew.col(i), 0) / (norm_x * norm_xnew[i])).t();
+				disa.col(i) = (1 - sum(x.each_col() % xnew.col(i), 0) / (norm_x * norm_xnew[i])).t();
 			}
 		}
 	}
@@ -953,7 +953,7 @@ namespace DistaIndices
 		rowvec norm_x = euclidean_norm(x);
 		for (size_t i = 0; i < disa.n_cols; ++i)
 		{
-			disa.col(i) = get_k_indices(sum(x.each_col() % xnew.col(i), 0) / (norm_x * norm_xnew[i]), k);
+			disa.col(i) = get_k_indices(1 - sum(x.each_col() % xnew.col(i), 0) / (norm_x * norm_xnew[i]), k);
 		}
 	}
 
@@ -1273,14 +1273,14 @@ namespace DistaTotal
 
             for (size_t i = 0; i < xnew.n_cols; ++i)
             {
-                a += accu(get_k_values(sum(x.each_col() % xnew.col(i), 0) / (norm_x * norm_xnew[i]), k));
+                a += accu(get_k_values(1 - sum(x.each_col() % xnew.col(i), 0) / (norm_x * norm_xnew[i]), k));
             }
         }
         else
         {
             for (size_t i = 0; i < xnew.n_cols; ++i)
             {
-                a += accu(sum(x.each_col() % xnew.col(i), 0) / (norm_x * norm_xnew[i]));
+                a += accu(1 - sum(x.each_col() % xnew.col(i), 0) / (norm_x * norm_xnew[i]));
             }
         }
         return a;

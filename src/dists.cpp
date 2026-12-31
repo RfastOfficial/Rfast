@@ -128,13 +128,11 @@ namespace Dist
 			double normx = norm_x[i];
 			for (size_t j = i + 1; j < ncl; ++j)
 			{
-				a = dot(xv, xx.col(j)) / (normx * norm_x[j]);
+				a = 1 - dot(xv, xx.col(j)) / (normx * norm_x[j]);
 				f(i, j) = a;
 				f(j, i) = a;
 			}
 		}
-		for (size_t i = 0; i < ncl; ++i)
-			f(i, i) = 1.0; // the cosine of a row with itself, as in dista
 		return f;
 	}
 
@@ -559,7 +557,7 @@ namespace DistVector
 			double normx = norm_x[i];
 			for (size_t j = i + 1; j < ncl; ++j, ++k)
 			{
-				ff[k] = dot(xv, xx.col(j)) / (normx * norm_x[j]);
+				ff[k] = 1 - dot(xv, xx.col(j)) / (normx * norm_x[j]);
 			}
 		}
 		return f;
@@ -907,7 +905,7 @@ namespace DistTotal
 			double normx = norm_x[i];
 			for (size_t j = i + 1; j < ncl; ++j)
 			{
-				a += dot(xv, xx.col(j)) / (normx * norm_x[j]);
+				a += 1 - dot(xv, xx.col(j)) / (normx * norm_x[j]);
 			}
 		}
 		return a;

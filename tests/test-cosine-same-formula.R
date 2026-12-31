@@ -3,14 +3,15 @@
 ##
 ## WHAT WAS WRONG
 ##   Dist(x, "cosine") returned 2 * (1 - cos) as a matrix or a sum, but cos with
-##   result = "vector", like dista and the documentation.
+##   result = "vector", like dista. cos is a similarity (1 = same direction), so
+##   dista(..., k) returned the k least similar rows instead of the nearest.
 ##
 ## WHAT CHANGED
-##   Always cos = sum(x * y) / (|x| * |y|). The diagonal of the matrix is 1, the
-##   cosine of a row with itself (it was 0).
+##   The cosine distance, 1 - cos, everywhere.
 ##
 ## WHAT THIS TEST PINS
-##   All forms of Dist agree with the formula and with dista.
+##   All forms of Dist and dista agree with the formula, the diagonal is 0, and
+##   the nearest neighbour of a row of x is itself.
 
 library(Rfast)
 
@@ -22,7 +23,7 @@ ref <- function(a, b, f) outer(seq_len(nrow(a)), seq_len(nrow(b)), Vectorize(fun
 small <- function(m, k) t(apply(m, 1, function(v) sort(v)[1:k]))
 index <- function(m, k) t(apply(m, 1, function(v) order(v)[1:k]))
 m <- "cosine"
-f <- function(a, b) sum(a * b) / sqrt(sum(a^2) * sum(b^2))
+f <- function(a, b) 1 - sum(a * b) / sqrt(sum(a^2) * sum(b^2))
 D <- ref(x, x, f); A <- ref(y, x, f); low <- lower.tri(D)
 for (p in c(FALSE, TRUE))
   stopifnot(same(Dist(x, m, parallel = p, cores = 2)[low], D[low]))
@@ -33,3 +34,5 @@ stopifnot(same(dista(y, x, m, k = 3), small(A, 3)), same(dista(y, x, m, k = 3, i
 stopifnot(same(dista(y, x, m, k = 3, result = "sum"), sum(small(A, 3))))
 
 stopifnot(same(Dist(x, m), D), same(Dist(x, m), dista(x, x, m)))
+stopifnot(max(abs(diag(Dist(x, m)))) < 1e-14)
+stopifnot(same(dista(x, x, m, k = 1, index = TRUE), 1:nrow(x)))
