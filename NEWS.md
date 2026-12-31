@@ -15,6 +15,34 @@
 >  |  Dist | Method "itakura_saito" is deprecated, because it is not symmetric. Use dista. |
 >  |  dista | Six calls that gave an error or crashed R now work: "kullback_leibler" and "itakura_saito" with k and result = "sum", "jensen_shannon", "soergel" and "kulczynski" with index = TRUE, "motyka" with result = "sum". |
 >  |  dista | Correct neighbours for "bhattacharyya" with index = TRUE and correct sum for "itakura_saito". |
+>  |  prop.reg, prop.regs | Correct results for proportions. The algorithm stopped after the first step. |
+>  |  vartest | The statistic was (n - 1) times too large. |
+>  |  vartests | Correct Levene and Brown-Forsythe tests: centering, absolute values and p-value. |
+>  |  ftests | Correct statistic and p-value with more than one variable. |
+>  |  pois.test, colpois.tests, rm.lines, var2test, var2tests, vartest | Correct p-value with logged = TRUE. |
+>  |  halfnorm.mle, ibeta.mle, lomax.mle | Corrections in the returned parameters and their names. |
+>  |  rmvlaplace | The check of the determinant was inverted. |
+>  |  rvmf, rvonmises | Reproducible with a seed, with the same result for any number of cores. The numbers for a given seed change. |
+>  |  rvmf | No more NaN when the mean direction is along the last axis. |
+>  |  rvonmises | Correct conversion to degrees, and angles always in [0, 2 * pi). |
+>  |  Rank, colRanks, rowRanks | Method "min", and "first" in parallel, read out of bounds and could crash. |
+>  |  Sort.int | Wrote out of bounds when the smallest value was first or all values were negative. |
+>  |  Sort | Correct results with na.last, also with descending = TRUE. |
+>  |  colSort, rowSort | Missing values are placed last. They used to give wrong results. |
+>  |  colFalse, colTrue | colFalse wrote out of bounds. colTrue returned a vector of wrong length. |
+>  |  rowhameans | Divided by the number of rows instead of columns. |
+>  |  rowMedians | Out of bounds read in parallel. |
+>  |  colVars, colMedians, colMads, colSort, colShuffle | Correct results for data.frames with logical columns, and an error for columns that are not supported. |
+>  |  colMedians | na.rm was inverted for data.frames. |
+>  |  colSort, colShuffle | Descending colSort and colShuffle for data.frames used only the first column of the result. |
+>  |  colMaxs | The argument cores was ignored. |
+>  |  eachcol.apply, total.dist, total.dista | Calls that failed or crashed now work. |
+>  |  Dist | Correct result as a vector in parallel. |
+>  |  Lbeta, Lgamma, Digamma, Trigamma, Log | Integer input is no longer truncated. Lbeta recycles the shorter argument. |
+>  |  Round | Correct for NA, NaN, Inf, large values and negative digits. |
+>  |  odds | Error for data that are not binary. |
+>  |  env.copy | Keeps the parent environment and works for environments that contain themselves. |
+>  |  checkAliases, checkUsage, AddToNamespace, RemoveFromNamespace, read.examples | No more endless loop on Rd files without a title or usage section. Functions without braces are read correctly. Other corrections. |
 >
 
 
