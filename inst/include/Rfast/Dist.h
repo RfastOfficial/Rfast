@@ -60,7 +60,7 @@ namespace Dist
     }
     inline double harmonic_mean(colvec &x, colvec y)
     {
-        return 2.0 * dot(x, y) / sum(x + y);
+        return 2.0 * sum(x % y / (x + y));
     }
     inline double total_variation(colvec &x, colvec y)
     {
