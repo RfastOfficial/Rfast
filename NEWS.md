@@ -7,6 +7,9 @@
 >
 >  |	    Function	    |           What's new!             |
 >  | -------------------  | ------------------------------- |
+>  |  coeff | New methods "cosine" and "harmonic_mean". The diagonal is now computed instead of being 0. |
+>  |  Dist | Method "harmonic_mean" is deprecated, because it is a similarity. Use coeff. |
+>  |  dista | Method "harmonic_mean" with k returns the most similar rows. It returned the least similar. |
 >  |  Dist | The results of "hellinger", "harmonic_mean" and "sorensen" change: the formulas were wrong. |
 >  |  dista | The results of "hellinger", "harmonic_mean" and "sorensen" change: the formulas were wrong. |
 >  |  Dist, dista | "cosine" is now the distance 1 - cos everywhere. dista with k returned the least similar rows. |
