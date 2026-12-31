@@ -241,7 +241,8 @@ namespace Dista
 		{
 			for (size_t i = 0; i < disa.n_cols; ++i)
 			{
-				disa.col(i) = get_k_values(sum((x.each_col() % xnew.col(i)) / (x.each_col() + xnew.col(i)), 0), k) * 2.0;
+				// A similarity: the nearest are the largest, so select on -x.
+				disa.col(i) = get_k_values(-sum((x.each_col() % xnew.col(i)) / (x.each_col() + xnew.col(i)), 0), k) * -2.0;
 			}
 		}
 		else
@@ -974,7 +975,8 @@ namespace DistaIndices
 	{
 		for (size_t i = 0; i < disa.n_cols; ++i)
 		{
-			disa.col(i) = get_k_indices(sum((x.each_col() % xnew.col(i)) / (x.each_col() + xnew.col(i)), 0) * 2.0, k);
+			// A similarity: the nearest are the largest, so select on -x.
+			disa.col(i) = get_k_indices(-sum((x.each_col() % xnew.col(i)) / (x.each_col() + xnew.col(i)), 0), k);
 		}
 	}
 
@@ -1350,7 +1352,8 @@ namespace DistaTotal
         {
             for (size_t i = 0; i < xnew.n_cols; ++i)
             {
-                a += accu(get_k_values(sum((x.each_col() % xnew.col(i)) / (x.each_col() + xnew.col(i)), 0), k)) * 2.0;
+                // A similarity: the nearest are the largest, so select on -x.
+                a += accu(get_k_values(-sum((x.each_col() % xnew.col(i)) / (x.each_col() + xnew.col(i)), 0), k)) * -2.0;
             }
         }
         else

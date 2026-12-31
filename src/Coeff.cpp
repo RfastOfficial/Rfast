@@ -2,6 +2,7 @@
 #include <string>
 #include "Coeff.h"
 #include "mn.h"
+#include "Rfast/Dist.h"
 
 using Rcpp::NumericMatrix;
 using std::string;
@@ -9,38 +10,42 @@ using namespace arma;
 
 namespace Coeff
 {
-    //[[Rcpp::export]]
-    NumericMatrix bhattacharyya(NumericMatrix x)
+    // The diagonal is computed like every other cell: a row compared with itself
+    // gives 1 for cosine and the sum of the row for the other two methods.
+    template <class Function>
+    static NumericMatrix coeff_h(const mat &x, Function func)
     {
-        const int ncl = x.ncol(), nrw = x.nrow();
-        mat xx(x.begin(), nrw, ncl, false);
+        const int ncl = x.n_cols;
         NumericMatrix f(ncl, ncl);
-		mat sqrt_xx(nrw, ncl, fill::none);
-		fill_with<std::sqrt, double *, double *>(xx.begin(), xx.end(), sqrt_xx.begin());
-        colvec xv(nrw);
-        double a;
-        int i, j;
-
-        for (i = 0; i < ncl - 1; ++i)
+        for (int i = 0; i < ncl; ++i)
         {
-            xv = sqrt_xx.col(i);
-            for (j = i + 1; j < ncl; ++j)
+            colvec xv = x.col(i);
+            for (int j = i; j < ncl; ++j)
             {
-                a = Coeff::bhattacharyya<false>(xv, sqrt_xx.col(j));
-                f(i, j) = a;
-                f(j, i) = a;
+                f(i, j) = f(j, i) = func(xv, x.col(j));
             }
         }
         return f;
     }
+
+    static double product(colvec &x, colvec y) { return dot(x, y); }
 }
 
 //[[Rcpp::export]]
 NumericMatrix coeff(NumericMatrix x, const string method)
 {
+    const mat xx(x.begin(), x.nrow(), x.ncol(), false);
     if (method == "bhattacharyya")
     {
-        return Coeff::bhattacharyya(x);
+        return Coeff::coeff_h(sqrt(xx), Coeff::product);
+    }
+    else if (method == "cosine")
+    {
+        return Coeff::coeff_h(normalise(xx), Coeff::product); // columns of length 1
+    }
+    else if (method == "harmonic_mean")
+    {
+        return Coeff::coeff_h(xx, Rfast::Dist::harmonic_mean);
     }
     stop("Unsupported Method: %s", method);
 }
@@ -59,22 +64,17 @@ RcppExport SEXP Rfast_coeff(SEXP xSEXP, SEXP methodSEXP)
 
 namespace CoeffVector
 {
-    //[[Rcpp::export]]
-    NumericVector bhattacharyya(NumericMatrix x)
+    template <class Function>
+    static NumericVector coeff_h(const mat &x, Function func)
     {
-        const int ncl = x.ncol(), nrw = x.nrow();
-        mat xx(x.begin(), nrw, ncl, false);
-        NumericVector f(proper_size(nrw, ncl));
-		mat sqrt_xx(nrw, ncl, fill::none);
-		fill_with<std::sqrt, double *, double *>(xx.begin(), xx.end(), sqrt_xx.begin());
-        colvec xv(nrw);
-        int i, j, k = 0;
-        for (i = 0; i < ncl - 1; ++i)
+        const int ncl = x.n_cols;
+        NumericVector f(proper_size(x.n_rows, ncl));
+        for (int i = 0, k = 0; i < ncl - 1; ++i)
         {
-            xv = sqrt_xx.col(i);
-            for (j = i + 1; j < ncl; ++j, ++k)
+            colvec xv = x.col(i);
+            for (int j = i + 1; j < ncl; ++j, ++k)
             {
-                f[k] = Coeff::bhattacharyya<false>(xv, sqrt_xx.col(j));
+                f[k] = func(xv, x.col(j));
             }
         }
         return f;
@@ -84,9 +84,18 @@ namespace CoeffVector
 //[[Rcpp::export]]
 NumericVector coeff_vec(NumericMatrix x, const string method)
 {
+    const mat xx(x.begin(), x.nrow(), x.ncol(), false);
     if (method == "bhattacharyya")
     {
-        return CoeffVector::bhattacharyya(x);
+        return CoeffVector::coeff_h(sqrt(xx), Coeff::product);
+    }
+    else if (method == "cosine")
+    {
+        return CoeffVector::coeff_h(normalise(xx), Coeff::product); // columns of length 1
+    }
+    else if (method == "harmonic_mean")
+    {
+        return CoeffVector::coeff_h(xx, Rfast::Dist::harmonic_mean);
     }
     stop("Unsupported Method: %s", method);
 }

@@ -309,10 +309,6 @@ NumericMatrix dist(NumericMatrix x, const string method, const bool sqr, const d
 	{
 		return Dist::dist_h(x, Rfast::Dist::motyka, parallel, cores);
 	}
-	else if (method == "harmonic_mean")
-	{
-		return Dist::dist_h(x, Rfast::Dist::harmonic_mean, parallel, cores);
-	}
 	else if (method == "total_variation")
 	{
 		return Dist::dist_h(x, Rfast::Dist::total_variation, parallel, cores);
@@ -653,10 +649,6 @@ NumericVector dist_vec(NumericMatrix x, const string method, const bool sqr, con
 	else if (method == "motyka")
 	{
 		return DistVector::dist_h(x, Rfast::Dist::motyka, parallel, cores);
-	}
-	else if (method == "harmonic_mean")
-	{
-		return DistVector::dist_h(x, Rfast::Dist::harmonic_mean, parallel, cores);
 	}
 	else if (method == "total_variation")
 	{
@@ -1000,10 +992,6 @@ double total_dist(NumericMatrix x, const string method, const bool sqr, const do
 	else if (method == "motyka")
 	{
 		return DistTotal::dist_h(x, Rfast::Dist::motyka, parallel, cores);
-	}
-	else if (method == "harmonic_mean")
-	{
-		return DistTotal::dist_h(x, Rfast::Dist::harmonic_mean, parallel, cores);
 	}
 	else if (method == "total_variation")
 	{
