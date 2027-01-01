@@ -1,0 +1,12 @@
+Package: rmdpTest
+Type: Package
+Title: Test of a Faster 'rmdp' for Rfast
+Version: 0.1.0
+Authors@R: person("Manos", "Papadakis", email = "papadakm95@gmail.com", role = c("aut", "cre"))
+Description: A prototype of the function rmdp of the package Rfast, without
+    temporary matrices, to compare its speed with Rfast.
+License: GPL (>= 2)
+Imports: Rcpp, Rfast, stats
+LinkingTo: Rcpp
+SystemRequirements: C++17
+Encoding: UTF-8

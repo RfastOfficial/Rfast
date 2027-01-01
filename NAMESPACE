@@ -1,0 +1,3 @@
+useDynLib(rmdpTest, .registration = TRUE)
+importFrom(Rcpp, evalCpp)
+export(rmdp)
