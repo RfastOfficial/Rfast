@@ -1,3 +1,5 @@
 CXX_STD = CXX17
-PKG_CXXFLAGS = $(SHLIB_OPENMP_CXXFLAGS)
+# GCC on 64-bit Windows does not align the stack to 32 bytes, so an aligned AVX
+# move to it can crash. This turns aligned moves into unaligned ones.
+PKG_CXXFLAGS = $(SHLIB_OPENMP_CXXFLAGS) -Wa,-muse-unaligned-vector-move
 PKG_LIBS = $(SHLIB_OPENMP_CXXFLAGS)

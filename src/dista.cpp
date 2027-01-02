@@ -84,6 +84,31 @@ namespace with_simd
 #undef SIMD
 }
 
+// The same code for processors with AVX2, which computes 4 doubles at a time
+// instead of 2. It is used only if the processor has it.
+#if defined(_OPENMP) && defined(__GNUC__) && !defined(__clang__) && defined(__x86_64__)
+#define HAVE_AVX2_CODE
+#pragma GCC push_options
+#pragma GCC target("avx2")
+namespace with_avx2
+{
+#define SIMD(...) DO_PRAGMA(omp simd __VA_ARGS__)
+#include "methods.h"
+#undef SIMD
+}
+#pragma GCC pop_options
+#endif
+
+static bool cpu_has_avx2()
+{
+#ifdef HAVE_AVX2_CODE
+    __builtin_cpu_init();
+    return __builtin_cpu_supports("avx2");
+#else
+    return false;
+#endif
+}
+
 namespace without_simd
 {
 #define SIMD(...)
@@ -93,7 +118,7 @@ namespace without_simd
 
 // [[Rcpp::export]]
 SEXP dista_cpp(NumericMatrix xnew, NumericMatrix x, std::string method, bool square, int k,
-               bool index, bool sum, bool parallel, int cores, bool simd)
+               bool index, bool sum, bool parallel, int cores, bool simd, bool avx2)
 {
     if (x.nrow() != xnew.nrow())
         stop("xnew and x must have the same number of columns.");
@@ -104,7 +129,15 @@ SEXP dista_cpp(NumericMatrix xnew, NumericMatrix x, std::string method, bool squ
     if (parallel)
         threads = cores > 0 ? cores : omp_get_max_threads();
 #endif
-    const auto run_method = simd ? with_simd::dispatch : without_simd::dispatch;
+    auto run_method = simd ? with_simd::dispatch : without_simd::dispatch;
+    if (avx2)
+    {
+        if (!cpu_has_avx2())
+            stop("This processor or compiler does not support AVX2.");
+#ifdef HAVE_AVX2_CODE
+        run_method = with_avx2::dispatch;
+#endif
+    }
     const Data D{x.begin(), xnew.begin(), x.ncol(), xnew.ncol(), x.nrow()};
     if (sum)
     {

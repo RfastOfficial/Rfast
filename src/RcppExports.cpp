@@ -11,8 +11,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // dista_cpp
-SEXP dista_cpp(NumericMatrix xnew, NumericMatrix x, std::string method, bool square, int k, bool index, bool sum, bool parallel, int cores, bool simd);
-RcppExport SEXP _distaTest_dista_cpp(SEXP xnewSEXP, SEXP xSEXP, SEXP methodSEXP, SEXP squareSEXP, SEXP kSEXP, SEXP indexSEXP, SEXP sumSEXP, SEXP parallelSEXP, SEXP coresSEXP, SEXP simdSEXP) {
+SEXP dista_cpp(NumericMatrix xnew, NumericMatrix x, std::string method, bool square, int k, bool index, bool sum, bool parallel, int cores, bool simd, bool avx2);
+RcppExport SEXP _distaTest_dista_cpp(SEXP xnewSEXP, SEXP xSEXP, SEXP methodSEXP, SEXP squareSEXP, SEXP kSEXP, SEXP indexSEXP, SEXP sumSEXP, SEXP parallelSEXP, SEXP coresSEXP, SEXP simdSEXP, SEXP avx2SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -26,13 +26,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type parallel(parallelSEXP);
     Rcpp::traits::input_parameter< int >::type cores(coresSEXP);
     Rcpp::traits::input_parameter< bool >::type simd(simdSEXP);
-    rcpp_result_gen = Rcpp::wrap(dista_cpp(xnew, x, method, square, k, index, sum, parallel, cores, simd));
+    Rcpp::traits::input_parameter< bool >::type avx2(avx2SEXP);
+    rcpp_result_gen = Rcpp::wrap(dista_cpp(xnew, x, method, square, k, index, sum, parallel, cores, simd, avx2));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_distaTest_dista_cpp", (DL_FUNC) &_distaTest_dista_cpp, 10},
+    {"_distaTest_dista_cpp", (DL_FUNC) &_distaTest_dista_cpp, 11},
     {NULL, NULL, 0}
 };
 
