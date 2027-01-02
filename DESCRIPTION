@@ -1,0 +1,12 @@
+Package: distTest
+Type: Package
+Title: Test of a Faster 'Dist' for Rfast
+Version: 0.1.0
+Authors@R: person("Manos", "Papadakis", email = "papadakm95@gmail.com", role = c("aut", "cre"))
+Description: A prototype of the function Dist of the package Rfast, next to the
+    current code of Rfast, to compare their speed with and without omp simd.
+License: GPL (>= 2)
+Imports: Rcpp
+LinkingTo: Rcpp, RcppArmadillo
+SystemRequirements: C++17
+Encoding: UTF-8
