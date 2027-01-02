@@ -84,10 +84,21 @@ namespace with_simd
 #undef SIMD
 }
 
-// The same code for processors with AVX2, which computes 4 doubles at a time
-// instead of 2. It is used only if the processor has it.
+// The same code for processors with AVX or AVX2, which compute 4 doubles at a time
+// instead of 2. AVX (2011) has only the operations on doubles, AVX2 (2013) also the
+// ones on integers, which fast_log needs. Used only if the processor has them.
 #if defined(_OPENMP) && defined(__GNUC__) && !defined(__clang__) && defined(__x86_64__)
-#define HAVE_AVX2_CODE
+#define HAVE_AVX_CODE
+#pragma GCC push_options
+#pragma GCC target("avx")
+namespace with_avx
+{
+#define SIMD(...) DO_PRAGMA(omp simd __VA_ARGS__)
+#include "methods.h"
+#undef SIMD
+}
+#pragma GCC pop_options
+
 #pragma GCC push_options
 #pragma GCC target("avx2")
 namespace with_avx2
@@ -99,9 +110,19 @@ namespace with_avx2
 #pragma GCC pop_options
 #endif
 
+static bool cpu_has_avx()
+{
+#ifdef HAVE_AVX_CODE
+    __builtin_cpu_init();
+    return __builtin_cpu_supports("avx");
+#else
+    return false;
+#endif
+}
+
 static bool cpu_has_avx2()
 {
-#ifdef HAVE_AVX2_CODE
+#ifdef HAVE_AVX_CODE
     __builtin_cpu_init();
     return __builtin_cpu_supports("avx2");
 #else
@@ -118,7 +139,7 @@ namespace without_simd
 
 // [[Rcpp::export]]
 SEXP dista_cpp(NumericMatrix xnew, NumericMatrix x, std::string method, bool square, int k,
-               bool index, bool sum, bool parallel, int cores, bool simd, bool avx2)
+               bool index, bool sum, bool parallel, int cores, bool simd, bool avx, bool avx2)
 {
     if (x.nrow() != xnew.nrow())
         stop("xnew and x must have the same number of columns.");
@@ -130,11 +151,19 @@ SEXP dista_cpp(NumericMatrix xnew, NumericMatrix x, std::string method, bool squ
         threads = cores > 0 ? cores : omp_get_max_threads();
 #endif
     auto run_method = simd ? with_simd::dispatch : without_simd::dispatch;
+    if (avx)
+    {
+        if (!cpu_has_avx())
+            stop("This processor or compiler does not support AVX.");
+#ifdef HAVE_AVX_CODE
+        run_method = with_avx::dispatch;
+#endif
+    }
     if (avx2)
     {
         if (!cpu_has_avx2())
             stop("This processor or compiler does not support AVX2.");
-#ifdef HAVE_AVX2_CODE
+#ifdef HAVE_AVX_CODE
         run_method = with_avx2::dispatch;
 #endif
     }

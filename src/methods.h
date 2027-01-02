@@ -1,4 +1,4 @@
-// Included by dista.cpp with SIMD as `#pragma omp simd`, again for AVX2, and with
+// Included by dista.cpp with SIMD as `#pragma omp simd`, again for AVX and AVX2, and with
 // SIMD empty, so that the same code can be timed with and without it.
 
 // ------------------------------------------------------------------ methods
